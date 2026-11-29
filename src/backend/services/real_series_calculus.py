@@ -2,9 +2,14 @@
 
 Gobernancia (fuente: ``docs/``):
 - La procedencia se HEREDA de la entrada. Este módulo es un operador
-  determinista (`numeric-v1`): jamás eleva `LOCAL`/`SIM` a `REAL-LOCAL`.
-- `C0` = captura propia; `C1` = referencia externa (`REF`); `rules-v0` = heurística
-  SIM. Ninguna capa se mezcla ni se promedia aquí.
+  determinista (`numeric-v1`): jamás eleva una fuente local sin gobernanza ni
+  una serie SIM a `REAL-LOCAL`.
+- Estados canónicos: REAL · REAL-LOCAL · SIM · DISENO · ROTO · HUERFANO · REF.
+  `LOCAL` es SOLO `clase_senal`; `NO_DATA` es código/veredicto, nunca estado.
+- Un estado o layer no canónico se degrada a `HUERFANO` y se declara en
+  `provenance.degradationCodes`. Nunca se inventa una procedencia mejor.
+- `C0` = captura propia servida por el backend; `C1` = referencia externa (`REF`);
+  `rules-v0` = heurística SIM. Ninguna capa se mezcla ni se promedia aquí.
 - Fail-closed: datos no finitos, time no monótono, huecos excesivos o cotas
   rotas producen `RealSeriesCalculusError` con `code`, nunca números falsos.
 
@@ -29,8 +34,14 @@ from pydantic import (
 
 STRICT_MODEL = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
 CALCULUS_VERSION = "real-series-calculus-v1"
-ALLOWED_ESTADOS = frozenset({"REAL-LOCAL", "LOCAL", "SIM", "ROTO", "NO_DATA"})
-ALLOWED_LAYERS = frozenset({"C0", "C1", "rules-v0", "LOCAL"})
+MAX_SAMPLES = 5000
+ALLOWED_ESTADOS = frozenset({
+    "REAL", "REAL-LOCAL", "SIM", "DISENO", "ROTO", "HUERFANO", "REF"
+})
+ALLOWED_LAYERS = frozenset({"C0", "C1", "rules-v0"})
+ALLOWED_CLASES_SENAL = frozenset({
+    "REAL", "REMOTA", "LOCAL", "SIMULADA", "HISTORICA", "IA", "GENERADA", "EXPERIMENTAL"
+})
 
 
 class RealSeriesCalculusError(RuntimeError):
@@ -51,10 +62,11 @@ class SeriesPayload(BaseModel):
 
     model_config = STRICT_MODEL
 
-    time: list[StrictFloat] = Field(min_length=3, max_length=5000)
-    values: list[StrictFloat | None] = Field(min_length=3, max_length=5000)
+    time: list[StrictFloat] = Field(min_length=3, max_length=MAX_SAMPLES)
+    values: list[StrictFloat | None] = Field(min_length=3, max_length=MAX_SAMPLES)
     estado: StrictStr = "SIM"
-    layer: StrictStr = "LOCAL"
+    layer: StrictStr = "rules-v0"
+    claseSenal: StrictStr | None = None
     sourceKind: StrictStr | None = None
     sourceLabel: StrictStr | None = None
 
@@ -75,6 +87,8 @@ class SanitizeOptions(BaseModel):
     maxGapFactor: StrictFloat = Field(default=8.0, gt=0)
     outlierSigma: StrictFloat = Field(default=6.0, ge=0)
     outlierPolicy: Literal["clip", "reject", "keep"] = "clip"
+    jumpSigma: StrictFloat = Field(default=8.0, gt=0)
+    zeroTolerance: StrictFloat = Field(default=1e-9, ge=0)
 
 
 class CalculusRequest(BaseModel):
@@ -91,8 +105,13 @@ class ProvenanceOut(BaseModel):
 
     estado: StrictStr
     layer: StrictStr
+    claseSenal: StrictStr | None = None
     sourceKind: StrictStr | None = None
     sourceLabel: StrictStr | None = None
+    declaredEstado: StrictStr | None = None
+    declaredLayer: StrictStr | None = None
+    degraded: bool = False
+    degradationCodes: list[StrictStr] = Field(default_factory=list)
     operator: StrictStr = CALCULUS_VERSION
     inheritsState: bool = True
 
@@ -176,7 +195,24 @@ class VectorOut(BaseModel):
     phaseVectors: list[list[StrictFloat]]
 
 
+class SummaryOut(BaseModel):
+    """Resumen acotado: espejo de `summary` en el operador JS."""
+
+    model_config = STRICT_MODEL
+
+    rmsD1: StrictFloat
+    rmsD2: StrictFloat
+    criticalCount: StrictInt
+    jumpCount: StrictInt
+    quadrature: StrictStr
+    energy: StrictFloat
+    normL2: StrictFloat
+    maxMagnitude: StrictFloat
+
+
 class CalculusResponse(BaseModel):
+    """Resultado LOCAL completo (con arrays). El HTTP usa `bounded_analysis`."""
+
     model_config = STRICT_MODEL
 
     ok: bool = True
@@ -187,14 +223,37 @@ class CalculusResponse(BaseModel):
     differential: DifferentialOut
     integral: IntegralOut
     vector: VectorOut
+    summary: SummaryOut
 
 
 def _provenance(series: SeriesPayload) -> dict[str, Any]:
+    declared_estado = series.estado
+    declared_layer = series.layer
+    degradation_codes: list[str] = []
+
+    estado = declared_estado if declared_estado in ALLOWED_ESTADOS else "HUERFANO"
+    if estado == "HUERFANO" and declared_estado != "HUERFANO":
+        degradation_codes.append("ESTADO_NO_CANONICO")
+
+    layer = declared_layer if declared_layer in ALLOWED_LAYERS else "HUERFANO"
+    if layer == "HUERFANO" and declared_layer != "HUERFANO":
+        degradation_codes.append("LAYER_NO_CANONICO")
+
+    clase_senal = series.claseSenal
+    if clase_senal is not None and clase_senal not in ALLOWED_CLASES_SENAL:
+        degradation_codes.append("CLASE_SENAL_NO_CANONICA")
+        clase_senal = None
+
     return {
-        "estado": series.estado if series.estado in ALLOWED_ESTADOS else "NO_DATA",
-        "layer": series.layer if series.layer in ALLOWED_LAYERS else "LOCAL",
+        "estado": estado,
+        "layer": layer,
+        "claseSenal": clase_senal,
         "sourceKind": series.sourceKind,
         "sourceLabel": series.sourceLabel,
+        "declaredEstado": declared_estado,
+        "declaredLayer": declared_layer,
+        "degraded": bool(degradation_codes),
+        "degradationCodes": degradation_codes,
     }
 
 
@@ -331,7 +390,9 @@ def _second_weights(nodes: list[float]) -> list[float]:
     return weights
 
 
-def compute_derivative(clean: dict[str, Any], *, jump_sigma: float = 8.0) -> dict[str, Any]:
+def compute_derivative(
+    clean: dict[str, Any], *, jump_sigma: float = 8.0, zero_tolerance: float = 1e-9
+) -> dict[str, Any]:
     time = clean["time"]
     values = clean["values"]
     n = len(values)
@@ -349,7 +410,7 @@ def compute_derivative(clean: dict[str, Any], *, jump_sigma: float = 8.0) -> dic
     if not all(math.isfinite(v) for v in d1 + d2):
         _fail("la derivada produjo valores no finitos", "NON_FINITE_DERIVATIVE")
 
-    tol = 1e-9 * max(1.0, max(abs(v) for v in d1))
+    tol = zero_tolerance * max(1.0, max(abs(v) for v in d1))
     critical: list[CriticalPoint] = []
     for i in range(1, n - 1):
         up = d1[i - 1] < -tol and d1[i] >= -tol
@@ -472,12 +533,26 @@ def compute_vector(clean: dict[str, Any], derivative: dict[str, Any]) -> dict[st
 
 
 def analyze_series(request: CalculusRequest) -> CalculusResponse:
-    """Calcula todo y devuelve un contrato estricto; falla cerrado."""
+    """Calcula todo y devuelve un contrato LOCAL estricto; falla cerrado."""
     clean = sanitize_series(request.series, request.options)
-    differential_raw = compute_derivative(clean)
+    differential_raw = compute_derivative(
+        clean,
+        jump_sigma=request.options.jumpSigma,
+        zero_tolerance=request.options.zeroTolerance,
+    )
     integral_raw = compute_integral(clean, request.method)
     vector_raw = compute_vector(clean, differential_raw)
     metrics = differential_raw["metrics"]
+    summary = SummaryOut(
+        rmsD1=metrics["rmsD1"],
+        rmsD2=metrics["rmsD2"],
+        criticalCount=metrics["criticalCount"],
+        jumpCount=metrics["jumpCount"],
+        quadrature=integral_raw["method"],
+        energy=integral_raw["energy"],
+        normL2=integral_raw["normL2"],
+        maxMagnitude=vector_raw["maxMagnitude"],
+    )
     return CalculusResponse(
         provenance=ProvenanceOut(**clean["provenance"]),
         diagnostics=clean["diagnostics"],
@@ -493,11 +568,61 @@ def analyze_series(request: CalculusRequest) -> CalculusResponse:
         ),
         integral=IntegralOut(**integral_raw),
         vector=VectorOut(**vector_raw),
+        summary=summary,
     )
 
 
+def bounded_analysis(result: CalculusResponse) -> dict[str, Any]:
+    """Contrato HTTP: espejo de `boundedAnalysis` en JS, sin arrays completos."""
+    return {
+        "ok": result.ok,
+        "version": result.version,
+        "provenance": result.provenance.model_dump(),
+        "diagnostics": result.diagnostics.model_dump(),
+        "n": result.n,
+        "order": result.differential.order,
+        "differential": {
+            "method": result.differential.method,
+            "order": result.differential.order,
+            "criticalCount": result.differential.criticalCount,
+            "jumpCount": result.differential.jumpCount,
+            "maxAbsD1": result.differential.maxAbsD1,
+            "rmsD1": result.differential.rmsD1,
+            "maxAbsD2": result.differential.maxAbsD2,
+            "rmsD2": result.differential.rmsD2,
+            "sigmaD1": result.differential.sigmaD1,
+        },
+        "integral": {
+            "method": result.integral.method,
+            "simpsonSegments": result.integral.simpsonSegments,
+            "trapezoidSegments": result.integral.trapezoidSegments,
+            "defined": result.integral.defined,
+            "energy": result.integral.energy,
+            "normL2": result.integral.normL2,
+            "meanPower": result.integral.meanPower,
+            "duration": result.integral.duration,
+        },
+        "vector": {
+            "maxMagnitude": result.vector.maxMagnitude,
+            "meanMagnitude": result.vector.meanMagnitude,
+            "maxCrossMagnitude": result.vector.maxCrossMagnitude,
+            "minDotPrev": result.vector.minDotPrev,
+        },
+        "summary": result.summary.model_dump(),
+    }
+
+
 def analyze_payload(payload: dict[str, Any]) -> dict[str, Any]:
-    """Adaptador HTTP: valida el JSON, calcula y serializa (fail-closed)."""
+    """Adaptador HTTP: valida el JSON, calcula y devuelve el contrato acotado."""
+    series = payload.get("series") if isinstance(payload, dict) else None
+    if isinstance(series, dict):
+        for key in ("time", "values"):
+            arr = series.get(key)
+            if isinstance(arr, (list, tuple)) and len(arr) > MAX_SAMPLES:
+                raise RealSeriesCalculusError(
+                    f"{key} excede el límite del contrato de {MAX_SAMPLES} muestras",
+                    "TOO_MANY_SAMPLES",
+                )
     try:
         request = CalculusRequest.model_validate(payload)
     except ValidationError as exc:
@@ -505,4 +630,4 @@ def analyze_payload(payload: dict[str, Any]) -> dict[str, Any]:
             "payload inválido: " + "; ".join(e["msg"] for e in exc.errors(include_url=False)[:5]),
             "SCHEMA_INVALID",
         ) from exc
-    return analyze_series(request).model_dump()
+    return bounded_analysis(analyze_series(request))

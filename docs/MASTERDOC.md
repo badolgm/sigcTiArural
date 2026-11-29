@@ -1736,6 +1736,8 @@ Split 70/15/15 con `seed=42`, agrupado por `(session_id, place_id)`; `holdout/re
 
 **D-1 es la urgente:** sin ella no cierra G-DS-1 y S81 no tiene dimensión de entrada. Recomendación del análisis: **44 dims** (`acoustic.feat.window.v1` = mean + std de las 22 features).
 
+> **`supersedes` (2026-11-29, aditivo):** este §38.5 es el snapshot de la misión de 2026-10-04. Las cuatro decisiones están **cerradas**: D-1 = `acoustic.feat.window.v2` (44 dims, aprobada 2026-10-04, revisada 2026-10-05), D-2 = 0.98 provisional con protocolo de calibración, D-3 = binding permanente `dir_name=desconocido` ↔ `class_id=ruido_desconocido` (**uniformizar está prohibido**), D-4 = §14 de erratas publicado. Fuente vigente: `docs/AI_ACOUSTIC_DATASET_GOVERNANCE_V1.md` §7/§11. El estado «`PREPARADO_VACIO` · 0 muestras» del §38.4 queda **supersedido** por `CAPTADO_INICIAL` con 281 `accepted,pass` / 9 `quarantine`; los gates no se elevan por ese conteo y S81/S82 siguen `DISENO`.
+
 ### 38.6 Siguiente misión
 
 **`CMSC_DATA_LOGGER_V1`** — logger + piloto de 100 muestras (12/12/12/13/13/13/13/12 · 152 vacantes · 16 sesiones · ≥3 `place_id` · 100 % doble revisión).

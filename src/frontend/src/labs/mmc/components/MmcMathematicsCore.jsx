@@ -16,13 +16,7 @@ import { VISUAL_ENGINE } from '../engines.js';
 import { compileEquation, equationToTex } from '../parse/equationParser.js';
 import { MODEL_ESTADO, MODEL_INTEGRATION_POINTS, buildWorkspaceModel } from '../workspace/modelContract.js';
 import { useLabStore } from '../../../stores/useLabStore.js';
-import {
-  CALCULUS_VERSION,
-  analyzeRealSeries,
-  computeDerivative,
-  computeIntegral,
-  computeVectorCalculus
-} from '../numerical/realSeriesCalculus.js';
+import { CALCULUS_VERSION, analyzeRealSeries } from '../numerical/realSeriesCalculus.js';
 import {
   computeRealSeries,
   loadEnvelopeCatalog,
@@ -42,9 +36,10 @@ import {
 //
 // ESTADO HONESTO: la ECUACIÓN es SIM (se calcula en rejilla uniforme con fs
 // explícito, nunca leyendo los puntos adaptativos del motor). La serie de
-// contraste es REAL-LOCAL cuando viene de una captura propia (envelope RMS del
-// dataset acústico o WAV local) y LOCAL cuando es un CSV aportado por el usuario,
-// cuya proveniencia no se verifica aquí. Nunca se mezclan: verde = dato, cian =
+// contraste es REAL-LOCAL/C0 SOLO cuando la sirve el backend desde el catálogo
+// gobernado. CSV, WAV local y envolventes importadas a mano son HUERFANAS con
+// clase_senal LOCAL: su procedencia no se verifica en esta vista. `LOCAL` nunca
+// se usa como estado ni como layer. Nunca se mezclan: verde = dato, cian =
 // modelo. Ninguna fuente se escribe en disco ni se envía a otro servicio.
 
 const DEFAULT_EXPRESSION = 'y(t)=2*sin(2*pi*100*t)';
@@ -154,6 +149,30 @@ const ACOUSTIC_SAMPLE_RATE = 44100;
 const ACOUSTIC_FRAME_HOP = 2048;
 const ENVELOPE_SOURCE_PATH = 'data/datasets/sigct_rural_acoustic/v1/features/acoustic_envelopes_v1.json';
 
+// Procedencia declarada ANTES de cualquier operador. Solo el catálogo servido
+// por el backend es C0/REAL-LOCAL; el resto se etiqueta HUERFANO con
+// clase_senal LOCAL. El operador hereda esta declaración y nunca la eleva.
+const REAL_SOURCE_PROVENANCE = Object.freeze({
+  csv: {
+    estado: 'HUERFANO', layer: 'HUERFANO', claseSenal: 'LOCAL',
+    label: 'HUERFANO · LOCAL', kindLabel: 'CSV IMPORTADA'
+  },
+  envelope: {
+    estado: 'HUERFANO', layer: 'HUERFANO', claseSenal: 'LOCAL',
+    label: 'HUERFANO · LOCAL', kindLabel: 'ENVOLVENTE IMPORTADA'
+  },
+  wav: {
+    estado: 'HUERFANO', layer: 'HUERFANO', claseSenal: 'LOCAL',
+    label: 'HUERFANO · LOCAL', kindLabel: 'WAV LOCAL'
+  },
+  'backend-envelope': {
+    estado: 'REAL-LOCAL', layer: 'C0', claseSenal: 'LOCAL',
+    label: 'REAL-LOCAL · C0', kindLabel: 'CATÁLOGO C0'
+  }
+});
+
+const provenanceForKind = (kind) => REAL_SOURCE_PROVENANCE[kind] ?? REAL_SOURCE_PROVENANCE.csv;
+
 /**
  * Parsea `time,value` íntegramente en memoria: sin disco, sin store y sin fetch.
  * La primera fila no numérica se acepta como cabecera; cualquier otra fila
@@ -256,7 +275,8 @@ const MmcMathematicsCore = () => {
   const [realSeries, setRealSeries] = useState(null);
   const [realName, setRealName] = useState('');
   const [realError, setRealError] = useState(null);
-  // 'csv' = LOCAL sin verificar · 'envelope' | 'wav' = REAL-LOCAL (captura propia).
+  // 'backend-envelope' = C0/REAL-LOCAL servido por el backend · los demás
+  // ('csv' | 'envelope' | 'wav') = HUERFANOS con clase_senal LOCAL.
   const [realKind, setRealKind] = useState(null);
   const [realDetail, setRealDetail] = useState('');
   const [envelopeCatalog, setEnvelopeCatalog] = useState(null);
@@ -271,6 +291,7 @@ const MmcMathematicsCore = () => {
   const [activeTab, setActiveTab] = useState('2d');
   const inputRef = useRef(null);
   const curveRef = useRef(null);
+  const sampleRequestRef = useRef(null);
   const setMathLiveSignal = useLabStore((s) => s.setMathLiveSignal);
 
   // Compilación: única fuente de verdad de la función. Si el parser falla, el
@@ -340,40 +361,40 @@ const MmcMathematicsCore = () => {
 
   // ---------------------------------------------------------------------------
   // CÁLCULO NUMÉRICO SOBRE LA SERIE REAL. La procedencia se declara aquí, antes
-  // de cualquier operador: si el dato es CSV no se inventa que es C0; si es
-  // envolvente del dataset propio se declara C0/REAL-LOCAL. El operador solo
-  // transforma y jamás eleva el estado.
+  // de cualquier operador: solo el catálogo C0 servido por el backend es
+  // REAL-LOCAL; CSV, WAV y envolventes importadas a mano son HUERFANAS con
+  // clase_senal LOCAL. El operador transforma, hereda y jamás eleva el estado.
   // ---------------------------------------------------------------------------
   const calculusSource = useMemo(() => {
     if (!realSeries) return null;
-    const isCsv = realKind === 'csv';
+    const declared = provenanceForKind(realKind);
     return {
       time: Array.from(realSeries.time, Number),
       values: Array.from(realSeries.values, Number),
-      estado: isCsv ? 'LOCAL' : 'REAL-LOCAL',
-      layer: isCsv ? 'LOCAL' : 'C0',
+      estado: declared.estado,
+      layer: declared.layer,
+      claseSenal: declared.claseSenal,
       sourceKind: realKind,
       sourceLabel: realName || 'serie local'
     };
   }, [realSeries, realKind, realName]);
 
+  // Un único cómputo local. Las cuatro curvas y la fase salen del MISMO análisis:
+  // antes se calculaba cuatro veces y podían divergir si cambiaban las opciones.
   const calculus = useMemo(() => {
     if (!calculusSource) return null;
     const analysis = analyzeRealSeries(calculusSource);
     if (!analysis.ok) return { ok: false, error: analysis.error, code: analysis.code };
-    const first = computeDerivative(calculusSource);
-    const integral = computeIntegral(calculusSource);
-    const vector = computeVectorCalculus(calculusSource);
-    const phaseStride = Math.max(1, Math.ceil(vector.phaseVectors.length / MAX_SNAPSHOT_SAMPLES));
+    const phaseStride = Math.max(1, Math.ceil(analysis.phaseVectors.length / MAX_SNAPSHOT_SAMPLES));
     return {
       ok: true,
       analysis,
-      derivativeCurve: downsampleCurve(first.time, first.d1),
-      cumulativeCurve: downsampleCurve(integral.time, integral.cumulative),
-      energyCurve: downsampleCurve(integral.time, integral.cumulativeEnergy),
+      derivativeCurve: downsampleCurve(analysis.time, analysis.differential.d1),
+      cumulativeCurve: downsampleCurve(analysis.time, analysis.integral.cumulative),
+      energyCurve: downsampleCurve(analysis.time, analysis.integral.cumulativeEnergy),
       criticalPoints: analysis.differential.criticalPoints,
       jumps: analysis.differential.jumps,
-      phaseSamples: vector.phaseVectors
+      phaseSamples: analysis.phaseVectors
         .filter((_, i) => i % phaseStride === 0)
         .map((point) => point.map(roundStat))
     };
@@ -395,38 +416,43 @@ const MmcMathematicsCore = () => {
   // NO_DATA: el cálculo local sigue siendo válido y jamás se inventa una
   // confirmación del servidor.
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
     setBackendAnalysis(null);
-    if (!calculusSource) return () => { cancelled = true; };
-    computeRealSeries({ series: calculusSource, options: { minSamples: 3 }, order: 1, method: 'auto' })
+    if (!calculusSource) return () => controller.abort();
+    computeRealSeries(
+      { series: calculusSource, options: { minSamples: 3 }, order: 1, method: 'auto' },
+      controller.signal
+    )
       .then((payload) => {
-        if (!cancelled && payload?.ok) setBackendAnalysis({ status: 'ok', result: payload });
+        if (!controller.signal.aborted && payload?.ok) {
+          setBackendAnalysis({ status: 'ok', result: payload });
+        }
       })
       .catch((err) => {
-        if (!cancelled) setBackendAnalysis({ status: 'error', error: err.message });
+        if (!controller.signal.aborted) setBackendAnalysis({ status: 'error', error: err.message });
       });
-    return () => { cancelled = true; };
+    return () => controller.abort();
   }, [calculusSource]);
 
   // Catálogo C0 del backend (GET /api/v3/cmsc/acoustic-envelopes/). Es solo
   // lectura: el dataset vive fuera de git y aquí nunca se escribe. Si el
   // backend no está disponible se dice NO_DATA, no se inventa un catálogo.
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
     setCatalogBusy(true);
-    loadEnvelopeCatalog()
+    loadEnvelopeCatalog(controller.signal)
       .then((payload) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setBackendCatalog(payload);
         setCatalogError(null);
       })
       .catch((err) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setBackendCatalog(null);
         setCatalogError(err.message);
       })
-      .finally(() => { if (!cancelled) setCatalogBusy(false); });
-    return () => { cancelled = true; };
+      .finally(() => { if (!controller.signal.aborted) setCatalogBusy(false); });
+    return () => controller.abort();
   }, []);
 
   // Huella del contenido, no solo del nombre: recargar el mismo archivo con
@@ -589,14 +615,14 @@ const MmcMathematicsCore = () => {
   // Aquí solo se suelta la referencia a la curva para no retenerla.
   useEffect(() => () => {
     curveRef.current = null;
+    sampleRequestRef.current?.abort();
   }, []);
 
   // Estado que se publica y se muestra en el propio núcleo. SIM = modelo,
-  // REAL-LOCAL = captura propia (envolvente RMS del dataset o WAV local),
-  // LOCAL = CSV aportado por el usuario, cuya proveniencia NO se verifica aquí,
-  // ROTO = ecuación inválida. `LOCAL` no eleva la serie: es la etiqueta honesta
-  // de una fuente local sin verificar y nunca se presenta como REAL ni REAL-LOCAL.
-  const realSeriesEstado = realKind === 'csv' ? 'LOCAL' : 'REAL-LOCAL';
+  // REAL-LOCAL = SOLO catálogo C0 servido por el backend, HUERFANO = CSV/WAV/
+  // envolvente importados a mano (clase_senal LOCAL, procedencia no verificada),
+  // ROTO = ecuación inválida. `LOCAL` nunca se usa como estado ni como layer.
+  const realSeriesEstado = provenanceForKind(realKind).estado;
   const publicEstado = !series ? 'ROTO' : realSeries ? realSeriesEstado : 'SIM';
 
   // PUBLICACIÓN REACTIVA S35 → useLabStore. Cualquier cambio de expresión,
@@ -819,16 +845,21 @@ const MmcMathematicsCore = () => {
   };
 
   // Una muestra del catálogo C0 se sirve por el backend con time[] reconstruido
-  // desde el hop (2048/44100 s). Se publica como REAL-LOCAL/C0: no se mezcla con
-  // el CSV local ni se eleva una fuente SIM. Nada se escribe en `data/`.
+  // desde el hop (2048/44100 s). Es la ÚNICA fuente que se publica como
+  // REAL-LOCAL/C0: ni el CSV local ni una envolvente importada se elevan. Nada
+  // se escribe en `data/`. La selección anterior se cancela al cambiar de id.
   const selectBackendEnvelope = async (event) => {
     const id = event.target.value;
     setBackendCatalogId(id);
+    sampleRequestRef.current?.abort();
     if (!id) return;
+    const controller = new AbortController();
+    sampleRequestRef.current = controller;
     setCatalogBusy(true);
     setCatalogError(null);
     try {
-      const sample = await loadEnvelopeSample(id);
+      const sample = await loadEnvelopeSample(id, controller.signal);
+      if (controller.signal.aborted) return;
       const time = Array.from(sample.time ?? [], Number);
       const values = Array.from(sample.values ?? [], Number);
       if (time.length < 2 || time.length !== values.length) {
@@ -837,13 +868,16 @@ const MmcMathematicsCore = () => {
       setReal({
         data: { time, values },
         name: 'catálogo C0 · backend',
-        kind: 'envelope',
+        kind: 'backend-envelope',
         detail: `${id} · RMS espectral/frame · ${values.length} muestras · ${sample.sourcePath}`
       });
     } catch (err) {
-      setCatalogError(err.message);
+      if (!controller.signal.aborted) setCatalogError(err.message);
     } finally {
-      setCatalogBusy(false);
+      if (sampleRequestRef.current === controller) {
+        sampleRequestRef.current = null;
+        setCatalogBusy(false);
+      }
     }
   };
 
@@ -1013,8 +1047,8 @@ return (
       <div style={{ display:'flex', flexWrap:'wrap', alignItems:'center', gap:'4px 10px', margin:'6px 0', fontFamily:'ui-monospace,Menlo,monospace', fontSize:10 }}>
         <span style={{ color:'#64748b', letterSpacing:'.06em', flexBasis:'100%' }}>CONTRASTE CON DATO · serie verde</span>
         {realSeries && (
-          <span className={realKind === 'csv' ? 'mmc-wb-status-meta' : 'mmc-wb-status-ok'}>
-            {realKind === 'csv' ? 'LOCAL' : 'REAL-LOCAL'}
+          <span className={provenanceForKind(realKind).estado === 'REAL-LOCAL' ? 'mmc-wb-status-ok' : 'mmc-wb-status-meta'}>
+            {provenanceForKind(realKind).label}
           </span>
         )}
         <label htmlFor="mmc-envelope-file">envoltura RMS</label>
@@ -1074,7 +1108,7 @@ return (
         {realName && <span style={{ color:'#39ff14', flexBasis:'100%' }}>{realName} · {realDetail}</span>}
         {realError && <span className="mmc-wb-msg mmc-wb-msg-bad" style={{ flexBasis:'100%' }}>{realError}</span>}
         <span style={{ color:'#475569', flexBasis:'100%' }}>
-          envolturas: {ENVELOPE_SOURCE_PATH} · dataset local fuera de git · importación manual sin fetch · catálogo C0 vía GET /api/v3/cmsc/acoustic-envelopes/ (solo lectura)
+          envolturas: {ENVELOPE_SOURCE_PATH} · importación manual = HUERFANO/LOCAL sin fetch · catálogo C0 vía GET /api/v3/cmsc/acoustic-envelopes/ (solo lectura, REAL-LOCAL)
         </span>
       </div>
 
@@ -1173,7 +1207,7 @@ return (
               </div>
               <div className="mmc-wb-honest" style={{ marginTop: 2 }}>
                 <div>
-                  <b>{realKind === 'csv' ? 'LOCAL' : 'REAL-LOCAL'}</b> · dato {realName} · {realDetail}
+                  <b>{provenanceForKind(realKind).label}</b> · dato {realName} · {realDetail}
                 </div>
                 <div>
                   <b>SIM</b> · modelo evaluado en los mismos instantes del dato, sin interpolar ni mezclar fuentes
@@ -1279,7 +1313,7 @@ return (
           )}
           <div className="mmc-wb-honest" style={{ flexBasis:'100%' }}>
             <div>
-              <b>{calculusSource.estado} · {calculusSource.layer}</b> · operador <code>{CALCULUS_VERSION}</code> · hereda procedencia: nunca eleva LOCAL/SIM a REAL-LOCAL · sin relleno silencioso
+              <b>{calculusSource.estado} · {calculusSource.layer} · clase_senal {calculusSource.claseSenal}</b> · operador <code>{CALCULUS_VERSION}</code> · hereda procedencia: nunca eleva HUERFANO/SIM a REAL-LOCAL · sin relleno silencioso
             </div>
             <div>
               <b>backend</b> · {backendAnalysis === null
@@ -1316,7 +1350,7 @@ return (
         </div>
         {realSeries && (
           <div style={{ marginTop: 2 }}>
-            <b>{realKind === 'csv' ? 'CSV IMPORTADA · LOCAL' : 'SERIE REAL-LOCAL'}</b> · {realName} · {realDetail} · {realSeries.time.length} muestras en memoria · sin escribir en disco ni enviar a servicio · verde sobre cian
+            <b>{provenanceForKind(realKind).kindLabel} · {provenanceForKind(realKind).label}</b> · {realName} · {realDetail} · {realSeries.time.length} muestras en memoria · sin escribir en disco ni enviar a servicio · verde sobre cian
           </div>
         )}
         <div style={{ marginTop: 2 }}>

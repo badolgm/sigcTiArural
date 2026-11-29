@@ -3,9 +3,12 @@ import test from 'node:test';
 
 import {
   ALLOWED_ESTADOS,
+  ALLOWED_LAYERS,
   CALCULUS_VERSION,
+  MAX_SAMPLES,
   RealSeriesCalculusError,
   analyzeRealSeries,
+  boundedAnalysis,
   computeDerivative,
   computeIntegral,
   computeVectorCalculus,
@@ -167,16 +170,74 @@ test('fail-closed: muestras cortas, tiempo no monótono, dimensiones y huecos en
   }
 });
 
-test('provenancia nunca se eleva: SIM sigue SIM y estados desconocidos degradan', () => {
+test('provenancia nunca se eleva: canon de 7 estados, REAL intacto y desconocidos degradan', () => {
   const time = range(20).map((i) => i * 0.01);
   const values = time.map((t) => Math.sin(t));
+
   const sim = computeDerivative(source(time, values, { estado: 'SIM', layer: 'rules-v0' }));
   assert.equal(sim.provenance.estado, 'SIM');
   assert.equal(sim.provenance.layer, 'rules-v0');
   assert.equal(sim.provenance.operator, CALCULUS_VERSION);
+  assert.equal(sim.provenance.degraded, false);
 
-  const unknown = computeIntegral(source(time, values, { estado: 'REAL', layer: 'C9' }));
-  assert.equal(unknown.provenance.estado, 'NO_DATA');
-  assert.equal(unknown.provenance.layer, 'LOCAL');
+  // REAL es canónico: NO degrada a NO_DATA aunque el layer sea inválido.
+  const real = computeIntegral(source(time, values, { estado: 'REAL', layer: 'C9' }));
+  assert.equal(real.provenance.estado, 'REAL');
+  assert.equal(real.provenance.layer, 'HUERFANO');
+  assert.equal(real.provenance.degraded, true);
+  assert.ok(real.provenance.degradationCodes.includes('LAYER_NO_CANONICO'));
+
+  const unknown = computeIntegral(source(time, values, { estado: 'NO_DATA', layer: 'rules-v0' }));
+  assert.equal(unknown.provenance.estado, 'HUERFANO');
+  assert.equal(unknown.provenance.degraded, true);
+  assert.ok(unknown.provenance.degradationCodes.includes('ESTADO_NO_CANONICO'));
+
+  assert.equal(ALLOWED_ESTADOS.includes('LOCAL'), false);
+  assert.equal(ALLOWED_LAYERS.includes('LOCAL'), false);
   assert.ok(ALLOWED_ESTADOS.includes(sim.provenance.estado));
+});
+
+test('LOCAL solo existe como clase_senal', () => {
+  const time = range(20).map((i) => i * 0.01);
+  const values = time.map((t) => Math.sin(t));
+  const result = sanitizeSeries(source(time, values, {
+    estado: 'LOCAL', layer: 'LOCAL', claseSenal: 'LOCAL'
+  }));
+  assert.equal(result.provenance.estado, 'HUERFANO');
+  assert.equal(result.provenance.layer, 'HUERFANO');
+  assert.equal(result.provenance.claseSenal, 'LOCAL');
+  assert.deepEqual(result.provenance.degradationCodes, ['ESTADO_NO_CANONICO', 'LAYER_NO_CANONICO']);
+});
+
+test('límite de muestras del contrato y opciones jumpSigma/zeroTolerance compartidas', () => {
+  const time = range(MAX_SAMPLES + 1).map((i) => i * 0.001);
+  const values = time.map(Math.sin);
+  const tooBig = analyzeRealSeries(source(time, values));
+  assert.equal(tooBig.ok, false);
+  assert.equal(tooBig.code, 'TOO_MANY_SAMPLES');
+
+  const shortTime = range(60).map((i) => i * 0.01);
+  const tuned = analyzeRealSeries(source(shortTime, shortTime.map(Math.sin)), {
+    jumpSigma: 3,
+    zeroTolerance: 1e-6
+  });
+  assert.equal(tuned.ok, true);
+  assert.ok(Number.isFinite(tuned.summary.rmsD1));
+});
+
+test('boundedAnalysis es el espejo acotado del contrato HTTP', () => {
+  const time = range(80).map((i) => i * 0.01);
+  const values = time.map(Math.sin);
+  const full = analyzeRealSeries(source(time, values));
+  const bounded = boundedAnalysis(full);
+
+  assert.equal(bounded.ok, true);
+  assert.equal(bounded.version, CALCULUS_VERSION);
+  assert.equal(bounded.n, full.n);
+  assert.deepEqual(bounded.summary, full.summary);
+  assert.deepEqual(bounded.diagnostics, full.diagnostics);
+  assert.deepEqual(bounded.provenance, full.provenance);
+  assert.equal('d1' in bounded.differential, false);
+  assert.equal('cumulative' in bounded.integral, false);
+  assert.equal('phaseVectors' in bounded, false);
 });

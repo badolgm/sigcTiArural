@@ -5,11 +5,15 @@ import pytest
 from pydantic import ValidationError
 
 from services.real_series_calculus import (
+    ALLOWED_ESTADOS,
+    ALLOWED_LAYERS,
     CALCULUS_VERSION,
+    MAX_SAMPLES,
     CalculusRequest,
     RealSeriesCalculusError,
     analyze_payload,
     analyze_series,
+    bounded_analysis,
 )
 
 
@@ -52,23 +56,29 @@ def test_schema_is_strict_and_rejects_fabricated_numbers():
 
 
 def test_full_calculus_inherits_provenance_and_computes_real_numbers():
-    result = analyze_payload(sine_payload())
-    assert result["ok"] is True
-    assert result["version"] == CALCULUS_VERSION
-    assert result["provenance"]["estado"] == "REAL-LOCAL"
-    assert result["provenance"]["layer"] == "C0"
-    assert result["provenance"]["inheritsState"] is True
-    assert result["differential"]["method"] == "lagrange-3-point-finite-differences"
-    assert abs(result["differential"]["d1"][100] - math.cos(1.0)) < 1e-4
-    assert abs(result["differential"]["d2"][100] + math.sin(1.0)) < 1e-4
-    assert result["differential"]["criticalCount"] >= 1
-    assert result["integral"]["method"] == "simpson-compuesto"
-    assert abs(result["integral"]["defined"]) < 1e-5  # error O(h⁴) de Simpson compuesto
-    assert result["integral"]["normL2"] > 0
-    assert len(result["integral"]["cumulative"]) == 629
-    assert result["vector"]["maxMagnitude"] > 0
-    assert len(result["vector"]["phaseVectors"]) == 629
-    assert result["diagnostics"]["outputCount"] == 629
+    bounded = analyze_payload(sine_payload())
+    assert bounded["ok"] is True
+    assert bounded["version"] == CALCULUS_VERSION
+    assert bounded["provenance"]["estado"] == "REAL-LOCAL"
+    assert bounded["provenance"]["layer"] == "C0"
+    assert bounded["provenance"]["inheritsState"] is True
+    assert bounded["differential"]["criticalCount"] >= 1
+    assert bounded["integral"]["method"] == "simpson-compuesto"
+    assert bounded["integral"]["normL2"] > 0
+    assert bounded["vector"]["maxMagnitude"] > 0
+    assert bounded["diagnostics"]["outputCount"] == 629
+    assert "d1" not in bounded["differential"]
+    assert "cumulative" not in bounded["integral"]
+    assert "phaseVectors" not in bounded["vector"]
+
+    full = analyze_series(CalculusRequest.model_validate(sine_payload()))
+    assert full.differential.method == "lagrange-3-point-finite-differences"
+    assert abs(full.differential.d1[100] - math.cos(1.0)) < 1e-4
+    assert abs(full.differential.d2[100] + math.sin(1.0)) < 1e-4
+    assert abs(full.integral.defined) < 1e-5  # error O(h⁴) de Simpson compuesto
+    assert len(full.integral.cumulative) == 629
+    assert len(full.vector.phaseVectors) == 629
+    assert bounded_analysis(full)["summary"] == full.summary.model_dump()
 
 
 def test_sim_is_never_promoted_and_unknown_states_degrade():
@@ -77,12 +87,46 @@ def test_sim_is_never_promoted_and_unknown_states_degrade():
     })
     assert sim["provenance"]["estado"] == "SIM"
     assert sim["provenance"]["layer"] == "rules-v0"
+    assert sim["provenance"]["degraded"] is False
 
-    unknown = analyze_payload({
+    # REAL es canónico: NO degrada a NO_DATA aunque el layer sea inválido.
+    real = analyze_payload({
         "series": {**sine_payload()["series"], "estado": "REAL", "layer": "C9"}
     })
-    assert unknown["provenance"]["estado"] == "NO_DATA"
-    assert unknown["provenance"]["layer"] == "LOCAL"
+    assert real["provenance"]["estado"] == "REAL"
+    assert real["provenance"]["layer"] == "HUERFANO"
+    assert real["provenance"]["degraded"] is True
+    assert "LAYER_NO_CANONICO" in real["provenance"]["degradationCodes"]
+
+    unknown = analyze_payload({
+        "series": {**sine_payload()["series"], "estado": "NO_DATA", "layer": "rules-v0"}
+    })
+    assert unknown["provenance"]["estado"] == "HUERFANO"
+    assert "ESTADO_NO_CANONICO" in unknown["provenance"]["degradationCodes"]
+
+    assert "LOCAL" not in ALLOWED_ESTADOS
+    assert "LOCAL" not in ALLOWED_LAYERS
+
+
+def test_local_is_only_clase_senal():
+    result = analyze_payload({
+        "series": {
+            **sine_payload()["series"],
+            "estado": "LOCAL", "layer": "LOCAL", "claseSenal": "LOCAL",
+        }
+    })
+    prov = result["provenance"]
+    assert prov["estado"] == "HUERFANO"
+    assert prov["layer"] == "HUERFANO"
+    assert prov["claseSenal"] == "LOCAL"
+    assert prov["degradationCodes"] == ["ESTADO_NO_CANONICO", "LAYER_NO_CANONICO"]
+
+
+def test_max_samples_is_fail_closed():
+    time = [i * 0.001 for i in range(MAX_SAMPLES + 1)]
+    with pytest.raises(RealSeriesCalculusError) as exc:
+        analyze_payload(payload(time, [math.sin(t) for t in time]))
+    assert exc.value.code == "TOO_MANY_SAMPLES"
 
 
 def test_gaps_and_outliers_are_declared_not_silently_fixed():
@@ -93,7 +137,8 @@ def test_gaps_and_outliers_are_declared_not_silently_fixed():
     assert diag["droppedNonFinite"] == 2
     assert diag["interpolatedGaps"] == 2
     assert diag["clippedOutliers"] == 1
-    assert all(math.isfinite(v) for v in result["differential"]["d1"])
+    full = analyze_series(CalculusRequest.model_validate(payload(time, values)))
+    assert all(math.isfinite(v) for v in full.differential.d1)
 
 
 @pytest.mark.parametrize(
@@ -114,7 +159,9 @@ def test_fail_closed_with_codes(time, values, options, code):
 
 def test_irregular_grid_derivative_is_exact_for_a_line():
     time = [0, 0.1, 0.35, 0.4, 0.9]
-    result = analyze_payload(payload(time, [2 * t + 1 for t in time]))
-    for value in result["differential"]["d1"]:
-        assert abs(value - 2) < 1e-9
+    data = payload(time, [2 * t + 1 for t in time])
+    result = analyze_payload(data)
     assert result["integral"]["method"] == "trapecio"
+    full = analyze_series(CalculusRequest.model_validate(data))
+    for value in full.differential.d1:
+        assert abs(value - 2) < 1e-9

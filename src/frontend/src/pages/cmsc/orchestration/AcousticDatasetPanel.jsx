@@ -59,7 +59,12 @@ const AcousticDatasetPanel = () => {
         const s = await getStats();
         if (alive) setStats(s);
       } catch {
-        if (alive) setBridgeUp(false);
+        // SIN_PUENTE: se descartan los conteos previos. Nunca se reutiliza un número
+        // leído antes como si fuera una lectura en vivo del dataset.
+        if (alive) {
+          setStats(null);
+          setBridgeUp(false);
+        }
       }
     };
     tick();
@@ -91,7 +96,11 @@ const AcousticDatasetPanel = () => {
           {bridgeUp === true && <HonestyBadge estado="REAL" showConfidence={false} />}
           <span
             className={`text-[10px] uppercase tracking-widest ${bridgeUp === true ? 'text-cyan-400' : bridgeUp === null ? 'text-gray-600' : 'text-yellow-400'}`}
-            title={`Puente local ${BRIDGE_URL}`}
+            title={bridgeUp === true
+              ? `Puente local ${BRIDGE_URL}`
+              : bridgeUp === null
+                ? `CONECTANDO… · comprobando ${BRIDGE_URL}`
+                : `SIN_PUENTE · ${BRIDGE_URL} sin respuesta; los conteos no son lectura en vivo`}
           >
             {bridgeUp === true ? 'PUENTE OK' : bridgeUp === null ? 'CONECTANDO…' : 'SIN_PUENTE'}
           </span>

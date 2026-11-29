@@ -2,12 +2,22 @@
 import json
 import math
 
+from django.urls import resolve, reverse
 from rest_framework.test import APIRequestFactory
 
 from api import cmsc_views
 from api.cmsc_views import AcousticEnvelopesView, RealSeriesCalculusView
 
 SCHEMA = "cmsc.acoustic.envelopes.v1"
+
+
+def test_cmsc_urls_are_registered_explicitly():
+    catalog_url = reverse("cmsc-acoustic-envelopes-v3")
+    calculus_url = reverse("cmsc-real-series-calculus-v3")
+    assert catalog_url == "/api/v3/cmsc/acoustic-envelopes/"
+    assert calculus_url == "/api/v3/cmsc/real-series-calculus/"
+    assert resolve(catalog_url).func.view_class is AcousticEnvelopesView
+    assert resolve(calculus_url).func.view_class is RealSeriesCalculusView
 
 
 def envelope_file(tmp_path, *, schema=SCHEMA, count=2):
@@ -39,6 +49,9 @@ def test_catalog_exposes_real_local_provenance(tmp_path, monkeypatch):
     assert body["ok"] is True
     assert body["estado"] == "REAL-LOCAL"
     assert body["layer"] == "C0"
+    assert body["claseSenal"] == "LOCAL"
+    assert body["degraded"] is False
+    assert body["degradationCodes"] == []
     assert body["count"] == 2
     assert body["samples"][0]["n"] == 4
     assert body["samples"][0]["duration_s"] > 0
@@ -101,8 +114,13 @@ def test_calculus_endpoint_computes_and_rejects_bad_payload():
     body = response.data
     assert body["ok"] is True
     assert body["provenance"]["estado"] == "REAL-LOCAL"
+    assert body["provenance"]["layer"] == "C0"
     assert body["differential"]["criticalCount"] >= 1
     assert body["integral"]["normL2"] > 0
+    assert body["summary"]["quadrature"] == body["integral"]["method"]
+    assert "d1" not in body["differential"]
+    assert "cumulative" not in body["integral"]
+    assert "phaseVectors" not in body["vector"]
 
     bad = RealSeriesCalculusView.as_view()(
         APIRequestFactory().post(

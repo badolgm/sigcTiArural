@@ -44,6 +44,8 @@ La misión exige **resolver B1 (versionado)** y, en el mismo texto, **prohíbe `
 
 > **B1 queda RESUELTO EN DEFINICIÓN y PENDIENTE EN EJECUCIÓN.** No se afirma que los 12 documentos `untracked` estén versionados. Afirmar lo contrario sería falso.
 
+> **`supersedes` (2026-11-29, aditivo):** este párrafo describe el corte 2026-11-21 y queda **supersedido** por la ejecución Git posterior: **42/42 rutas en Git** en el corte auditado; verificación directa de este turno con `git ls-files --error-unmatch` sobre BL-01..BL-47 = **47/47 rutas de archivo rastreadas** (BL-48 y BL-49 son entradas de directorio: `docs/historical/` y `Documentacion/`). La afirmación «pendiente en ejecución» ya no es vigente; el inventario BL y sus estados se conservan íntegros como registro histórico.
+
 Los bloqueos B2, B3 y B4 sí quedan resueltos en el plano contractual por esta remediación, sin tocar documentos existentes: mediante un registro de namespaces, una frontera de snapshot y una instancia de referencia trazable.
 
 ---

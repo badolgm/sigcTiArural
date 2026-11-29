@@ -264,7 +264,11 @@ const AcousticLoggerPanel = ({ pcmTapRef }) => {
           </span>
           <span
             className={`text-[10px] uppercase tracking-widest shrink-0 ${bridgeUp ? 'text-cyan-400' : bridgeUp === null ? 'text-gray-600' : 'text-yellow-400'}`}
-            title={bridgeUp ? `Puente local ${BRIDGE_URL}` : `Puente ${BRIDGE_URL} sin respuesta`}
+            title={bridgeUp === true
+              ? `Puente local ${BRIDGE_URL}`
+              : bridgeUp === null
+                ? `CONECTANDO… · comprobando ${BRIDGE_URL}`
+                : `SIN_PUENTE · ${BRIDGE_URL} sin respuesta; inicia el bridge local para ingestar`}
           >
             {bridgeUp ? 'PUENTE OK' : bridgeUp === null ? 'CONECTANDO…' : 'SIN_PUENTE'}
           </span>

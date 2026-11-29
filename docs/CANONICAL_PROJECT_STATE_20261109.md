@@ -38,8 +38,8 @@
 
 | Ítem | Bloqueo |
 |---|---|
-| Decisión benchmark M1 vs M2 | M1 baseline congelado · M2 challenger validado · decisión pendiente por diseño |
-| Dataset acústico Fase 1 - captura masiva | Estructura preparada estado `PREPARADO_VACIO` (0 muestras); requiere Tramo C (PCM S30) |
+| Decisión benchmark M1 vs M2 | M1 baseline congelado · M2 challenger validado · ~~decisión pendiente por diseño~~ **`supersedes` 2026-11-29:** gate **CERRADO** el 2026-10-14 (`docs/ai/M1_M2_GOVERNANCE_CLOSURE_REPORT.md`); promoción de M2 **no procede**; corrida `single-use` de 2026-11-22 **no se re-ejecuta** |
+| Dataset acústico Fase 1 - captura masiva | ~~Estructura preparada estado `PREPARADO_VACIO` (0 muestras)~~ **`supersedes` 2026-11-29:** `CAPTADO_INICIAL` con 290 WAV / 290 filas / 281 `accepted,pass` / 9 `quarantine`; requiere Tramo C (PCM S30) para captura productiva |
 
 ### ALTO
 
@@ -54,7 +54,7 @@
 | Ítem | Bloqueo |
 |---|---|
 | Saneo licencias datasets externos (FSD50K, ESC-50, etc.) | Governanza C1 definida; 6 fuentes propuestas para capa REF; pendiente decisión Bernardo |
-| Mapeo class_id ↔ dir_name unificado | Pendiente D-3 en governance acústica (4 pendientes D-2, D-3, D-4) |
+| Mapeo class_id ↔ dir_name unificado | ~~Pendiente D-3 en governance acústica (4 pendientes D-2, D-3, D-4)~~ **`supersedes` 2026-11-29:** D-1..D-4 **CERRADAS**; D-3 ratifica el binding `dir_name=desconocido` ↔ `class_id=ruido_desconocido` y **prohíbe uniformizarlos** (fuente: `docs/AI_ACOUSTIC_DATASET_GOVERNANCE_V1.md` §7) |
 | Frontend 5174 a producción/Docker | Vite dev server activo en 5174; falta validación producción; 5173 mantiene referencia estable |
 
 ### BAJO
@@ -170,7 +170,7 @@
 | class_space | 9 clases + RUIDO DESCONOCIDO (OOD bucket) | `ruido_desconocido` = bucket OOD, no se captura a demanda. |
 | ONNX | No exportado | Ni M1 ni M2 tienen versión ONNX/onnxruntime-web. `ml-v1-tabular` (HistGB/LogReg) reservado a V2. |
 | Holdout | Dataset V2+ split 15.741/3.373/3.374 seed 42 | 22.488 imgs/16 clases/3 especies. `holdout/real_world_holdout_v1/` reservado. 0 muestras en vivo. |
-| Riesgos científicos abiertos | 4 pendientes | 1) Captura masiva dataset acústico (G-DS-2). 2) `window_schema` dimensión S81 sin decidir (OBS-09). 3) Estructura misión vs A.7 (OBS-01/02). 4) Remuestreo no declarado (OBS-06). *(La decisión benchmark M1/M2 quedó **CERRADA** el 2026-10-14.)* |
+| Riesgos científicos abiertos | 4 pendientes | 1) Captura masiva dataset acústico (G-DS-2). 2) `window_schema` dimensión S81 sin decidir (OBS-09). 3) Estructura misión vs A.7 (OBS-01/02). 4) Remuestreo no declarado (OBS-06). *(La decisión benchmark M1/M2 quedó **CERRADA** el 2026-10-14.)* **`supersedes` 2026-11-29:** de esos 4 riesgos, OBS-09/D-1 (44 dims `window.v2`), OBS-01 (estructura de misión canónica) y D-4 (erratas publicadas) están **cerrados**; permanece abierta la captura masiva (G-DS-2) y el remuestreo declarado (OBS-06), sin elevar gates por los 281 acceptados |
 
 ## 7. DOCKER
 
@@ -255,10 +255,9 @@ Documentos preservados de `Documentacion/` con valor operativo **no normativo**.
    - Handoff CLI→Dataset contrato PCM S30
    - Validación G-DS-1 (7 mids UNVERIFIED) y G-DS-2 (100≠150/clase)
    - **Dependencia:** Puente bridge validado + decisiones D-1..D-4
+   - **`supersedes` 2026-11-29:** las decisiones D-1..D-4 ya están cerradas (no son dependencia pendiente); el dataset registra 281 `accepted,pass`, pero G-DS-1/2 siguen sin cerrar y la captura productiva requiere el contrato PCM de Tramo C.
 
-3. **Saneamiento governance acústica pendientes D-2..D-4** (ALTO)
-   - D-2: umbral near-dup; D-3: class_id↔dir_name; D-4: erratas `AI_ACOUSTIC_DATASET_V1_DESIGN.md`
-   - **Dependencia:** Gates G-DS-1..6 estabilizados
+3. ~~**Saneamiento governance acústica pendientes D-2..D-4** (ALTO)~~ **`supersedes` 2026-11-29: CERRADO** — D-2 (0.98 provisional + calibración), D-3 (binding permanente, **prohibido uniformizar**) y D-4 (§14 de erratas) resueltos en `docs/AI_ACOUSTIC_DATASET_GOVERNANCE_V1.md` §7; conservado como registro histórico, no como trabajo pendiente.
 
 4. **Frontend 5174 validación producción** (MEDIO)
    - Validar `vite build` producción

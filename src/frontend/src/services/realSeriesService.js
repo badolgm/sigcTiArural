@@ -8,36 +8,81 @@
  *
  * Vite solo proxifica `/api` al backend (8010). El bridge acústico (8766) NO
  * se expone aquí: sus datos se importan a mano como JSON, sin fetch directo.
+ * Toda petición tiene timeout y acepta un AbortSignal externo para que la UI
+ * pueda cancelar trabajos obsoletos sin dejar promesas colgadas.
  */
 const API_ROOT = '/api/v3/cmsc';
 
-const requestJson = async (url, options) => {
-  const response = await fetch(url, {
-    cache: 'no-store',
-    headers: { Accept: 'application/json', ...(options?.body ? { 'Content-Type': 'application/json' } : {}) },
-    ...options
-  });
-  let body;
+export const CMSC_ENDPOINTS = Object.freeze({
+  catalog: `${API_ROOT}/acoustic-envelopes/`,
+  sample: (sampleId) => `${API_ROOT}/acoustic-envelopes/?sample_id=${encodeURIComponent(sampleId)}`,
+  calculus: `${API_ROOT}/real-series-calculus/`
+});
+
+export const DEFAULT_REQUEST_TIMEOUT_MS = 8000;
+
+const apiError = (message, code) => Object.assign(new Error(message), { code });
+
+const requestJson = async (url, options = {}, { timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS, signal } = {}) => {
+  const controller = new AbortController();
+  const onExternalAbort = () => controller.abort();
+
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener?.('abort', onExternalAbort, { once: true });
+
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    body = await response.json();
+    const response = await fetch(url, {
+      cache: 'no-store',
+      headers: {
+        Accept: 'application/json',
+        ...(options?.body ? { 'Content-Type': 'application/json' } : {})
+      },
+      ...options,
+      signal: controller.signal
+    });
+
+    let body;
+    try {
+      body = await response.json();
+    } catch (err) {
+      throw apiError(`respuesta no JSON del backend (${response.status})`, 'BAD_RESPONSE');
+    }
+    if (!response.ok || body?.ok === false) {
+      throw apiError(
+        body?.error || `backend respondió ${response.status}`,
+        body?.code || `HTTP_${response.status}`
+      );
+    }
+    return body;
   } catch (err) {
-    throw new Error(`respuesta no JSON del backend (${response.status})`);
+    if (controller.signal.aborted) {
+      throw apiError(
+        signal?.aborted ? 'solicitud cancelada' : `timeout del backend tras ${timeoutMs} ms`,
+        signal?.aborted ? 'ABORTED' : 'TIMEOUT'
+      );
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener?.('abort', onExternalAbort);
   }
-  if (!response.ok || body?.ok === false) {
-    throw new Error(body?.error || `backend respondió ${response.status}`);
-  }
-  return body;
 };
 
-export const loadEnvelopeCatalog = () => requestJson(`${API_ROOT}/acoustic-envelopes/`);
+export const loadEnvelopeCatalog = (signal) => requestJson(
+  CMSC_ENDPOINTS.catalog,
+  { method: 'GET' },
+  { signal }
+);
 
-export const loadEnvelopeSample = (sampleId) => {
+export const loadEnvelopeSample = (sampleId, signal) => {
   const id = String(sampleId ?? '');
-  if (!id) throw new Error('sample_id requerido');
-  return requestJson(`${API_ROOT}/acoustic-envelopes/?sample_id=${encodeURIComponent(id)}`);
+  if (!id) throw apiError('sample_id requerido', 'BAD_SAMPLE_ID');
+  return requestJson(CMSC_ENDPOINTS.sample(id), { method: 'GET' }, { signal });
 };
 
-export const computeRealSeries = (payload) => requestJson(
-  `${API_ROOT}/real-series-calculus/`,
-  { method: 'POST', body: JSON.stringify(payload) }
+export const computeRealSeries = (payload, signal) => requestJson(
+  CMSC_ENDPOINTS.calculus,
+  { method: 'POST', body: JSON.stringify(payload) },
+  { signal }
 );

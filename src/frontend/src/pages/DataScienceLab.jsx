@@ -38,7 +38,6 @@ print(df.head())
     s.src = PYODIDE_SRC;
     s.async = true;
     s.onload = async () => {
-      // eslint-disable-next-line no-undef
       const py = await window.loadPyodide();
       setPyodide(py);
       setLoadingPy(false);

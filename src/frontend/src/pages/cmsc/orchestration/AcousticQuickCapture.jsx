@@ -256,7 +256,11 @@ const AcousticQuickCapture = () => {
         </div>
         <span
           className={`text-[10px] uppercase tracking-widest shrink-0 text-right ${bridgeUp ? 'text-green-400' : bridgeUp === false ? 'text-yellow-400' : 'text-gray-600'}`}
-          title={bridgeUp ? `Puente local ${BRIDGE_URL}` : `Puente ${BRIDGE_URL} sin respuesta`}
+          title={bridgeUp === true
+            ? `Puente local ${BRIDGE_URL}`
+            : bridgeUp === null
+              ? `CONECTANDO… · comprobando ${BRIDGE_URL}`
+              : `SIN_PUENTE · ${BRIDGE_URL} sin respuesta; inicia el bridge local para guardar`}
         >
           {estadoGuardado}
         </span>

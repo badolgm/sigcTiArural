@@ -76,7 +76,7 @@ const LatestEvidence = () => {
 
       <div className="flex flex-col gap-3 flex-1 justify-between">
         <div>
-          <SectionTitle children="Lo que sabemos" hint="conclusiones verificables" />
+          <SectionTitle hint="conclusiones verificables">Lo que sabemos</SectionTitle>
           <div className="space-y-1.5">
             {board.conclusions.map((c) => (
               <div key={c.id} className="px-3 py-2 rounded-lg border border-gray-800 bg-gray-900/40">
@@ -92,7 +92,7 @@ const LatestEvidence = () => {
 
         {board.uncertainties.length > 0 && (
           <div>
-            <SectionTitle children="Lo que no sabemos" hint="incertidumbres abiertas" tone="#FFB300" />
+            <SectionTitle hint="incertidumbres abiertas" tone="#FFB300">Lo que no sabemos</SectionTitle>
             <ul className="space-y-1">
               {board.uncertainties.map((u) => (
                 <li key={u.id} className="px-3 py-1.5 rounded-lg border border-gray-800 bg-gray-900/40">
@@ -109,7 +109,7 @@ const LatestEvidence = () => {
 
         {board.opportunities.length > 0 && (
           <div>
-            <SectionTitle children="Dónde investigar" hint="oportunidades declaradas" tone={NEON.secondary} />
+            <SectionTitle hint="oportunidades declaradas" tone={NEON.secondary}>Dónde investigar</SectionTitle>
             <ul className="space-y-1">
               {board.opportunities.map((o) => (
                 <li key={o.id} className="px-3 py-1.5 rounded-lg border border-gray-800 bg-gray-900/40">
@@ -125,7 +125,7 @@ const LatestEvidence = () => {
         )}
 
         <div>
-          <SectionTitle children="Siguiente paso" hint="prioridad de investigación" tone="#AA66FF" />
+          <SectionTitle hint="prioridad de investigación" tone="#AA66FF">Siguiente paso</SectionTitle>
           <ol className="space-y-1">
             {board.nextSteps.map((n, idx) => (
               <li key={n.id} className="px-3 py-1.5 rounded-lg border border-gray-800 bg-gray-900/40 flex items-center gap-2">
@@ -138,7 +138,7 @@ const LatestEvidence = () => {
         </div>
 
         <div className="pt-1 border-t border-gray-800">
-          <SectionTitle children="Soporte documental" hint="detrás de cada conclusión · KH" tone="#9CA3AF" />
+          <SectionTitle hint="detrás de cada conclusión · KH" tone="#9CA3AF">Soporte documental</SectionTitle>
           <div className="mt-1 space-y-1">
             {support.map((d) => (
               <Link

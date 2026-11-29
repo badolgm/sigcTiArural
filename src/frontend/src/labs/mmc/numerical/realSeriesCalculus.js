@@ -6,6 +6,11 @@
  *     de la señal: una serie SIM sigue siendo SIM; una captura C0/REAL-LOCAL
  *     sigue siendo C0/REAL-LOCAL. El campo `operator` identifica al operador
  *     numérico, NO es un estado de honestidad y NO puede elevar una fuente.
+ *   · El estado usa el canon de 7 estados: REAL · REAL-LOCAL · SIM · DISENO ·
+ *     ROTO · HUERFANO · REF. `LOCAL` es SOLO `clase_senal`; `NO_DATA` es un
+ *     código/veredicto, nunca un estado de honestidad.
+ *   · Un estado o layer no canónico se degrada a HUERFANO y se declara en
+ *     `provenance.degradationCodes`. Nunca se inventa una procedencia mejor.
  *   · Todo fallo es explícito (fail-closed): hay un `code` y un mensaje, nunca
  *     un array relleno de ceros ni una métrica inventada.
  *   · Los valores NO finitos, los huecos y los outliers se reportingan en
@@ -16,9 +21,15 @@
  */
 
 export const CALCULUS_VERSION = 'real-series-calculus-v1';
+export const MAX_SAMPLES = 5000;
 
-export const ALLOWED_ESTADOS = Object.freeze(['REAL-LOCAL', 'LOCAL', 'SIM', 'ROTO', 'NO_DATA']);
-export const ALLOWED_LAYERS = Object.freeze(['C0', 'C1', 'rules-v0', 'LOCAL']);
+export const ALLOWED_ESTADOS = Object.freeze([
+  'REAL', 'REAL-LOCAL', 'SIM', 'DISENO', 'ROTO', 'HUERFANO', 'REF'
+]);
+export const ALLOWED_LAYERS = Object.freeze(['C0', 'C1', 'rules-v0']);
+export const ALLOWED_CLASES_SENAL = Object.freeze([
+  'REAL', 'REMOTA', 'LOCAL', 'SIMULADA', 'HISTORICA', 'IA', 'GENERADA', 'EXPERIMENTAL'
+]);
 
 export class RealSeriesCalculusError extends Error {
   constructor(message, code = 'INVALID_SERIES') {
@@ -47,22 +58,48 @@ const robustStd = (values) => {
   return 1.4826 * mad;
 };
 
-const provenanceOf = (input = {}) => ({
-  estado: ALLOWED_ESTADOS.includes(input.estado) ? input.estado : 'NO_DATA',
-  layer: ALLOWED_LAYERS.includes(input.layer) ? input.layer : 'LOCAL',
-  sourceKind: input.sourceKind ?? null,
-  sourceLabel: input.sourceLabel ?? null,
-  operator: CALCULUS_VERSION,
-  inheritsState: true
-});
+const provenanceOf = (input = {}) => {
+  const declaredEstado = input.estado ?? 'SIM';
+  const declaredLayer = input.layer ?? 'rules-v0';
+  const declaredClase = input.claseSenal ?? input.clase_senal ?? null;
+  const degradationCodes = [];
+
+  const estado = ALLOWED_ESTADOS.includes(declaredEstado) ? declaredEstado : 'HUERFANO';
+  if (estado === 'HUERFANO' && declaredEstado !== 'HUERFANO') degradationCodes.push('ESTADO_NO_CANONICO');
+
+  const layer = ALLOWED_LAYERS.includes(declaredLayer) ? declaredLayer : 'HUERFANO';
+  if (layer === 'HUERFANO' && declaredLayer !== 'HUERFANO') degradationCodes.push('LAYER_NO_CANONICO');
+
+  let claseSenal = declaredClase;
+  if (claseSenal !== null && !ALLOWED_CLASES_SENAL.includes(claseSenal)) {
+    degradationCodes.push('CLASE_SENAL_NO_CANONICA');
+    claseSenal = null;
+  }
+
+  return {
+    estado,
+    layer,
+    claseSenal,
+    sourceKind: input.sourceKind ?? null,
+    sourceLabel: input.sourceLabel ?? null,
+    declaredEstado,
+    declaredLayer,
+    degraded: degradationCodes.length > 0,
+    degradationCodes,
+    operator: CALCULUS_VERSION,
+    inheritsState: true
+  };
+};
 
 /**
  * Limpieza explícita y verificable.
  *
  * @param {{time:Array|Float64Array, values:Array|Float64Array, estado?:string,
- *          layer?:string, sourceKind?:string, sourceLabel?:string}} input
+ *          layer?:string, claseSenal?:string, sourceKind?:string,
+ *          sourceLabel?:string}} input
  * @param {{minSamples?:number, maxInterpolateRun?:number, maxGapFactor?:number,
- *          outlierSigma?:number, outlierPolicy?:'clip'|'reject'|'keep'}} options
+ *          outlierSigma?:number, outlierPolicy?:'clip'|'reject'|'keep',
+ *          jumpSigma?:number, zeroTolerance?:number}} options
  */
 export function sanitizeSeries(input, options = {}) {
   const {
@@ -79,6 +116,9 @@ export function sanitizeSeries(input, options = {}) {
   const raw = Array.from(input.values ?? []);
   if (time.length !== raw.length) {
     fail(`dimensiones divergentes: time=${time.length}, values=${raw.length}`, 'DIMENSION_MISMATCH');
+  }
+  if (time.length > MAX_SAMPLES) {
+    fail(`se recibieron ${time.length} muestras; el límite del contrato es ${MAX_SAMPLES}`, 'TOO_MANY_SAMPLES');
   }
   if (time.length < minSamples) fail(`se necesitan al menos ${minSamples} muestras`, 'TOO_SHORT');
   if (time.some((t) => !Number.isFinite(t))) fail('el vector de tiempo contiene valores no finitos', 'NON_FINITE_TIME');
@@ -242,6 +282,8 @@ const norm3 = (v) => Math.hypot(v[0], v[1], v[2]);
 export function computeDerivative(input, options = {}) {
   const { order = 1, jumpSigma = 8, zeroTolerance = 1e-9 } = options;
   if (order !== 1 && order !== 2) fail('order debe ser 1 o 2', 'BAD_ORDER');
+  if (!Number.isFinite(jumpSigma) || jumpSigma <= 0) fail('jumpSigma debe ser finito y positivo', 'BAD_OPTIONS');
+  if (!Number.isFinite(zeroTolerance) || zeroTolerance < 0) fail('zeroTolerance debe ser finito y no negativo', 'BAD_OPTIONS');
   const clean = asSanitized(input, options);
   const n = clean.values.length;
   if (n < 3) fail('se necesitan al menos 3 muestras para derivar', 'TOO_SHORT');
@@ -481,7 +523,11 @@ export function vectorFieldCalculus(u, v, options = {}) {
   return { ok: true, divergence, curlZ, provenance };
 }
 
-/** Operación compuesta usada por la UI y por el contrato HTTP. */
+/**
+ * Operación compuesta de USO LOCAL (UI). Calcula una sola vez y conserva los
+ * arrays completos en memoria para dibujar. Nada de esto cruza la red: el
+ * contrato HTTP es `boundedAnalysis`.
+ */
 export function analyzeRealSeries(input, options = {}) {
   try {
     const clean = sanitizeSeries(input, options);
@@ -494,9 +540,12 @@ export function analyzeRealSeries(input, options = {}) {
       provenance: clean.provenance,
       diagnostics: clean.diagnostics,
       n: clean.values.length,
+      time: Array.from(clean.time),
       differential: {
         method: differential.method,
         order: differential.order,
+        d1: Array.from(differential.d1),
+        d2: Array.from(differential.d2),
         criticalPoints: differential.criticalPoints,
         jumps: differential.jumps,
         metrics: differential.metrics
@@ -514,6 +563,7 @@ export function analyzeRealSeries(input, options = {}) {
         duration: integral.duration
       },
       vector: vector.metrics,
+      phaseVectors: vector.phaseVectors,
       summary: {
         rmsD1: differential.metrics.rmsD1,
         rmsD2: differential.metrics.rmsD2,
@@ -536,6 +586,58 @@ export function analyzeRealSeries(input, options = {}) {
   }
 }
 
-// Los arrays completos se dejan en las funciones individuales: la UI decide
-// qué muestra y qué publica en S35 (siempre acotado).
-export const __internals = { lagrangeWeights, secondDerivativeWeights, dot3, cross3, norm3, robustStd };
+/**
+ * Contrato HTTP acotado: espejo exacto de `bounded_analysis` en Python.
+ * Nunca incluye arrays completos (d1, d2, cumulative, phaseVectors).
+ */
+export function boundedAnalysis(result) {
+  if (!result?.ok) {
+    return {
+      ok: false,
+      version: CALCULUS_VERSION,
+      error: result?.error ?? 'cálculo no disponible',
+      code: result?.code ?? 'CALCULUS_FAILED',
+      provenance: result?.provenance ?? null
+    };
+  }
+  const d = result.differential;
+  const i = result.integral;
+  return {
+    ok: true,
+    version: result.version ?? CALCULUS_VERSION,
+    provenance: result.provenance,
+    diagnostics: result.diagnostics,
+    n: result.n,
+    order: d?.order ?? null,
+    differential: {
+      method: d?.method ?? null,
+      order: d?.order ?? null,
+      criticalCount: d?.metrics?.criticalCount ?? 0,
+      jumpCount: d?.metrics?.jumpCount ?? 0,
+      maxAbsD1: d?.metrics?.maxAbsD1 ?? null,
+      rmsD1: d?.metrics?.rmsD1 ?? null,
+      maxAbsD2: d?.metrics?.maxAbsD2 ?? null,
+      rmsD2: d?.metrics?.rmsD2 ?? null,
+      sigmaD1: d?.metrics?.sigmaD1 ?? null
+    },
+    integral: {
+      method: i?.method ?? null,
+      simpsonSegments: i?.simpsonSegments ?? 0,
+      trapezoidSegments: i?.trapezoidSegments ?? 0,
+      defined: i?.defined ?? null,
+      energy: i?.energy ?? null,
+      normL2: i?.normL2 ?? null,
+      meanPower: i?.meanPower ?? null,
+      duration: i?.duration ?? null
+    },
+    vector: {
+      maxMagnitude: result.vector?.maxMagnitude ?? null,
+      meanMagnitude: result.vector?.meanMagnitude ?? null,
+      maxCrossMagnitude: result.vector?.maxCrossMagnitude ?? null,
+      minDotPrev: result.vector?.minDotPrev ?? null
+    },
+    summary: result.summary
+  };
+}
+
+export const __internals = { lagrangeWeights, secondDerivativeWeights, dot3, cross3, norm3, robustStd, provenanceOf };

@@ -1,16 +1,27 @@
 # SIGCTiArural — AGENTS / Estado del Proyecto
 
-## ESTADO OPERATIVO VIGENTE (2026-11-23)
+## ESTADO OPERATIVO VIGENTE (2026-11-29)
 
 | Campo | Estado verificado |
 |---|---|
-| Rama / HEAD base | `feat/ml-vision-audio-pipeline` · `3279a39b2838cc112b118ade34f53bf8d928ea9f` |
+| Rama / HEAD base | `feat/ml-vision-audio-pipeline` · `e791019b5d275772e96133a90748cbaebd1de3bd` |
 | Fuente de verdad | `docs/` — `docs/MASTERDOC.md`, `docs/PLAN_MAESTRO.md` **v8.6**, `docs/ECOSYSTEM_IDENTITY.md`; D-003 resuelve conflictos documentales |
 | Benchmark IA | **M1 MobileNetV2 = baseline oficial congelado** (macro-F1 `0.9899` · ECE `0.0313`) · **M2 EfficientNet-B0 = challenger validado** (macro-F1 `0.9937` · ECE `0.0332`); promoción **no procede** (ECE `0.0332 > 0.0313`) — `docs/ai/M1_M2_GOVERNANCE_CLOSURE_REPORT.md` |
 | Knowledge Hub | **Implementado y operativo**: 51 documentos / 6 categorías en `knowledgeRegistry.generated.json` · rutas `/knowledge` y `/knowledge/doc/:docId` · carga local `import.meta.glob` · render `marked` + `mermaid` — `KNOWLEDGE_HUB_ARCHITECTURE.md` |
-| Dataset acústico | `sigct_rural_acoustic/v1` = `CAPTADO_INICIAL`, **8 muestras reales (accepted)**; 42 columnas, `schema.json` 1.3.0, 44 dims. Las menciones de «1 muestra» en la bitácora son snapshots de 2026-10-06/09 |
-| Respaldos | `.local_backups/02_arquitectura_y_gobernanza/` + `.local_backups/INDICE_LOCAL_BACKUPS.json` (5 respaldos byte-a-byte registrados al 2026-11-23) |
-| Documentación en GitHub | **CERO archivos `.md` nuevos** en el repositorio versionado. Los únicos `.md` creados son los respaldos obligatorios en `.local_backups/`. La depuración de canónicos es edición puntual, nunca documentación nueva |
+| Dataset acústico | `sigct_rural_acoustic/v1` = `CAPTADO_INICIAL`: **290 WAV · 290 filas en `metadata.csv` · 281 `accepted,pass` (capa C0) · 9 `quarantine`**; 42 columnas, `schema.json` 1.3.0, `acoustic_envelopes_v1.json` = 281 claves × 63 points (`sampleRate 44100`, `frameHop 2048`). Las menciones de «1 muestra» y «8 muestras» en la bitácora son snapshots fechados (2026-10-06/09 y 2026-11-23), **supersedidos** por el conteo verificado de 2026-11-29 |
+| Respaldos | `.local_backups/02_arquitectura_y_gobernanza/` + `.local_backups/INDICE_LOCAL_BACKUPS.json`: **214 archivos en disco (213 sin el índice) · 163 rutas indexadas (122 destinos únicos + 40 orígenes + 1 índice) · 95 no enumerados registrados en 2026-11-29**, sin borrar ni mover nada; 5 respaldos byte-a-byte originales preservados |
+| Documentación en GitHub | **CERO archivos `.md` nuevos** en el repositorio versionado. Los únicos `.md` creados son los respaldos obligatorios en `.local_backups/`. La depuración y las notas `supersedes` son edición puntual de canónicos existentes, nunca documentación nueva |
+
+### SUPERSEDES — cierre de deuda verificado (2026-11-29)
+
+> Bloque aditivo, append-only. No elimina ni reescribe el historial: las secciones fechadas siguientes siguen siendo snapshots de su fecha. En conflicto prevalece este bloque y la jerarquía D-003.
+
+- **`supersedes` HEAD/corte A+B:** el HEAD `3279a39b…` de esta tabla (snapshot 2026-11-23) y el `65cf853…` de `.local_backups/INDICE_LOCAL_BACKUPS.json` quedan **supersedidos** por `e791019b5d275772e96133a90748cbaebd1de3bd`. Los 5 archivos del corte A+B y sus hashes no se tocan.
+- **`supersedes` D-1..D-4 (acústica):** los estados «pendientes» de `docs/MASTERDOC.md` §38.5, `docs/CANONICAL_PROJECT_STATE_20261109.md` y las afirmaciones «DATASET PREPARADO_VACIO / 0 muestras» quedan **supersedidos** por `docs/AI_ACOUSTIC_DATASET_GOVERNANCE_V1.md` §7/§11: D-1 cerrada (`window.v2`, mean+std → 44 dims), D-2 cerrada (0.98 provisional + protocolo de calibración con 200 clips), D-3 cerrada (`binding permanente`: `dir_name=desconocido` ↔ `class_id=ruido_desconocido`, **uniformizar está prohibido**), D-4 cerrada (§14 de reconciliación publicado). C0 hoy: 281 `accepted,pass` / 9 `quarantine`; S81/S82 siguen `DISENO`, sin ONNX en solitario.
+- **`supersedes` M1↔M2:** la línea «decisión pendiente por diseño» de `docs/CANONICAL_PROJECT_STATE_20261109.md` queda **supersedida** por `docs/ai/M1_M2_GOVERNANCE_CLOSURE_REPORT.md`: gate cerrado el 2026-10-14, M1 baseline congelado (`ECE 0.0313`), M2 challenger (`ECE 0.0332`), **promoción no procede**. La corrida `single-use` de M2 de 2026-11-22 (`evaluation_count=1`, `promotion=false`) **no se re-ejecuta**; M1 no se reentrena.
+- **`supersedes` Foundation B1:** «B1 RESUELTO EN DEFINICIÓN y PENDIENTE EN EJECUCIÓN» (`docs/governance/SIGCTIARURAL_FOUNDATION_REMEDIATION_V1.md` §0.1, snapshot 2026-11-21) queda **supersedido**: ejecución Git completada, **42/42 rutas en Git** en el corte auditado (verificación 2026-11-29: `git ls-files --error-unmatch` da 47/47 rutas de archivo BL-01..BL-47; BL-48/BL-49 son directorios). Sin tag, stash ni merge nuevos.
+- **`supersedes` remanentes Toshiba:** la recomendación de «mover a `docs/historical/`» de `docs/historical/TOSHIBA_CLOSURE_REPORT_20261117.md` §7 queda **supersedida** en su ejecución: los 12 remanentes (4 `LOCAL_EVIDENCE_ONLY`, 2 `LOCAL_ONLY`, 3 `ARCHIVE`, 3 `MERGE` absorbidos) son **REGISTRO-ONLY / fuera de Git**; ninguno se borra, mueve ni versiona en esta reconciliación. Véase `docs/DOCUMENTATION_REPOSITORY_CONSOLIDATION_MASTERPLAN.md` FASE D.
+- **Estado de fase (2026-11-29):** Fase 1 (reconciliación `supersedes` + índice de respaldos), Fase 2 (canon/provenancia/paridad P0) y verificación E2E §7 ejecutadas sobre `e791019…`. **Sin commit, push, merge, rebase, stash ni tags nuevos**; `stash@{0}` `PRE_MULTI_AGENT_2026_09_29` intacto.
 
 **Reglas operativas vigentes**
 

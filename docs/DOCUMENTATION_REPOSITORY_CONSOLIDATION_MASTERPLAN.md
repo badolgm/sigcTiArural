@@ -663,6 +663,8 @@ Cabecera **D-004.6** añadida con clasificación explícita `REFERENCE` y docume
 - **Riesgos:** Mezclar documentos históricos con documentos vigentes, perder trazabilidad de decisiones pasadas.
 - **Validaciones necesarias:** Verificar que ningún documento clasificado como HISTORICAL o OBSOLETE quede mezclado con documentos KEEP o CANONICAL en la estructura final.
 
+> **`supersedes` (2026-11-29, aditivo):** la intención de mover los 12 remanentes Toshiba (`docs/historical/TOSHIBA_CLOSURE_REPORT_20261117.md` §7: 4 `LOCAL_EVIDENCE_ONLY`, 2 `LOCAL_ONLY`, 3 `ARCHIVE`, 3 `MERGE` absorbidos) queda **supersedida** por su clasificación definitiva como **REGISTRO-ONLY / fuera de Git**. Ninguno se borra, mueve ni versiona en esta reconciliación; los 3 `MERGE` permanecen absorbidos en sus destinos canónicos y los 5 archivos del corte A+B no se tocan. Los destinos canónicos ya ejecutados se conservan; esta nota solo corrige el estado de ejecución, no el historial.
+
 ---
 
 ## CRITERIO DE ÉXITO
