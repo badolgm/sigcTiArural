@@ -100,6 +100,8 @@ Las seis etiquetas exigidas por la misión son **referencias de ejemplo**, no id
 | X7 | `NO_DATA` rellenado con promedio | ND-2 | `BLOCKED` |
 | X8 | `DOC-0001` promovido solo por existir del paquete | INS-10 | `BLOCKED` |
 
+> **`supersedes` (2026-11-29, Bloque B):** el rótulo «diseño, no ejecución» de esta sección y la afirmación de §6 «no se materializó en Registry, Ledger ni KH» siguen siendo **verdaderas en producción**, pero quedan precisadas: los 8 fixtures X1..X8 y los 10 fixtures de `CANONICAL_PACKAGE_VALIDATION_V1` §4 (P1..P10) fueron **ejecutados en un arnés temporal en memoria** (`%TEMP%\opencode\foundation_e2e`), sin escrituras en el repositorio. **18/18** devolvieron el veredicto esperado (X4 `PARTIAL` por REP-8; los restantes `BLOCKED`). La cadena también se recorrió con IDs sintéticos en memoria: 1 observación, 1 evidencia, 1 reporte y 1 promoción; `T0` quedó congelado y `T1` separado, y el veredicto fue `PARTIAL` por `confidence=NO_DATA` (no se imputó confianza, ND-2). Las etiquetas `*-0001` siguen siendo referencias y no IDs emitidos: INS-01 y H-01 permanecen intactos.
+
 ---
 
 # 6. Cierre de la instancia

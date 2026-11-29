@@ -7,6 +7,8 @@
 **Rama:** `feature/cmsc-f3c-v1-implementation` · **HEAD:** `3afa041`
 **Regla:** toda afirmación anclada a disco / imagen / contenedor; lo no evidenciado se declara como tal.
 
+> **supersedes (2026-11-29 · Bloque C · diagnóstico, sin activación ONNX):** las líneas 120 y 147 («la decisión benchmark M1 vs M2 sigue PENDIENTE» / «G-BENCH-M1/M2 … Pendiente por diseño») quedan **supersedidas** por `docs/ai/M1_M2_GOVERNANCE_CLOSURE_REPORT.md` (2026-10-14): gate **cerrado**, **M1 = baseline oficial congelado · M2 = challenger validado · promoción NO procede** (ECE `0.0332 > 0.0313`); el test `single-use` no se re-ejecuta y M1 no se reentrena. `servir M2 ≠ promover M2` (§121) permanece vigente. Las referencias de línea de §1 son snapshots de HEAD `3afa041`/`449c969`; en HEAD `9811d7c` el parser `AI_BACKEND` está en `fastapi_app.py:194-196` y `_load_onnx_model()` en `:263-298`. `ONNX-DEPLOY-01` sigue **IDENTIFICADO / PENDIENTE**, AI-R5/G-3b sigue **ABIERTO**; nada de esto activa ONNX ni autoriza cambios operativos.
+
 ---
 
 ## 0. Ficha del registro

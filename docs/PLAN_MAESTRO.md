@@ -131,6 +131,8 @@ Estas fases son la base ya construida. No se reelaboran sus bitácoras aquí: su
 
 Frente conocido dentro de Fase 8: el cliente de robótica apunta hoy a un puerto distinto del backend real; se sanea sin modificar al productor de telemetría.
 
+> **`supersedes` (2026-11-29, Bloque D — diagnóstico solo lectura sobre `feat/ml-vision-audio-pipeline` @ `9811d7c`):** la fila «Audio · CMSC» de §3.4 («8 muestras reales») es un snapshot de 2026-11-23, **supersedido** por el conteo verificado hoy: **290 WAV · 290 filas · 281 `accepted,pass` · 9 `quarantine`**; `G-DS-1 FAIL` (7 MIDs `UNVERIFIED`), `G-DS-2 FAIL`, `G-DS-3 PASS` solo del CLI (290 filas `partition=unassigned`, `holdout=0`, `sg4_holdout_reserved=false`), `G-DS-4 PASS`, `G-DS-5 PASS` y `G-DS-6 FAIL`. S81/S82 permanecen `DISENO`: el conteo no eleva gates ni autoriza ONNX en solitario ni mezcla C1 (ESC-50) con C0. La capa «mentoría viva por perfil» sigue siendo **principio/diseño, no funcionalidad operativa** (el selector de persona figura como GAP en `SIGCTIARURAL_DASHBOARD_GAP_ANALYSIS.md` y `SIGCTIARURAL_COMPONENT_MAP.md`). No hay acta que cierre formalmente Fases 7/8 ni firma del gate U1 / `D-A-7`, de modo que Fase 9 continúa **planificada** y el MVP UBTN sigue sin ejecutarse. Esta nota no cambia el estado de las fases ni autoriza implementación.
+
 ### 3.5 Fase 9 — Expansión futura planificada (UBTN / nuevas líneas)
 
 **Estado:** planificada, sin ejecución ni fecha de cierre. No se inicia hasta cerrar Fases 7 y 8.

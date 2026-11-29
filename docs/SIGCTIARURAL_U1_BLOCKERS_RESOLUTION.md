@@ -19,6 +19,8 @@
 | **D-A-7** (MVP UBTN) | **BLOQUEA U1.7** (no U1.1-U1.3): señal = **Temperatura (DS18B20)** | Firma del dueño |
 | **R-13** (Telemetry3DScene) | **NO bloquea** si se adopta el uso aditivo; hoy SOLO vive en Robótica | Firma del dueño |
 
+> **`supersedes` (2026-11-29, Bloque D — diagnóstico solo lectura):** el título «Resolución de los bloqueantes NO GO → GO» y la fila `D-A-7` («señal = Temperatura (DS18B20)») se leen como **recomendación técnica no ratificada**, no como decisión ejecutiva: el checklist de §7 mantiene `D-A-7` sin marcar y no hay ADR aprobado ni firma del dueño en `docs/`. En consecuencia **A-7 sigue abierto** conforme a `docs/UBTN/UBTN_AUDIT_REVIEW.md` §3/§5 y a `docs/MASTERDOC.md` §3.3 y su bitácora UBTN de 2026-09-13: la alternativa NTC/DS18B20 es la propuesta única, pero **no se ha ratificado** frente a HR/RR (`MAX30102`), no hay evidencia en el repositorio de compra/despliegue de hardware del prototipo y no se ha iniciado U1. Esta nota **no cierra el gate U1**, no autoriza Fase 9 y no convierte la recomendación en evidencia de implementación.
+
 ---
 
 ## 1. D-A — Auth
