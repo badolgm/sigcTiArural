@@ -1,0 +1,119 @@
+# render.yaml — Blueprint de despliegue en Render (plan gratuito)
+#
+# Rama: feat/ml-vision-audio-pipeline · HEAD 4d53ad3c1af3ece154fb7f7d9e8e4d0eeafcb982
+# Cuenta Render exclusiva: sigctrural@gmail.com
+# Auto-Deploy: commit en la rama indicada. Commit/push autorizados en esta misión.
+#
+# Topología escalonada:
+#   1) sigct-frontend: sitio estático (Vite -> dist/, rewrite SPA), sin proceso.
+#   2) sigct-backend: Django 4.2 WSGI + Gunicorn, plan free (0.1 CPU / 512 MB).
+#   3) ai_service NO incluido: imagen local ~3,97 GB con capa TF ~2,18 GB,
+#      inviable en 512 MB. Se incorporaría después como servicio separado.
+#
+# Auditoría de settings.py / requirements.txt (sin cambios de código):
+#   - ALLOWED_HOSTS y CORS_ALLOWED_ORIGINS se parsean como listas separadas por
+#     coma; se declara un único host/origen exacto (sin comas innecesarias).
+#   - CSRF_TRUSTED_ORIGINS se declara con el origen exacto del frontend.
+#     settings.py todavía NO lo mapea desde entorno: las vistas DRF son
+#     csrf_exempt y usan JWT, por lo que la API no depende de él hoy; queda
+#     listo para cuando se canonce su parseo. No se modifica el backend aquí.
+#   - DATABASE_URL se inyecta desde la BD sigct-db y dj_database_url la consume
+#     directamente (conn_max_age=600, conn_health_checks=True).
+#   - SECRET_KEY: sync=false; se introduce en el dashboard de Render, nunca
+#     en el repositorio. settings.py falla cerrado si falta con DEBUG=false.
+#   - NO se añade collectstatic ni WhiteNoise: settings.py no define STATIC_ROOT
+#     ni WhiteNoiseMiddleware y requirements.txt no declara whitenoise. Los
+#     assets del frontend los sirve el servicio estático; admin/DRF browsable
+#     no son destino de esta etapa.
+#
+# Notas de honestidad (sin cambios de código):
+#   - Healthcheck real del backend = /api/health/ (api/urls.py -> path('health/')).
+#     No existe /health; añadir un alias requeriría modificar sigct_backend/urls.py.
+#   - Sin bridge local :8766, los paneles acústicos muestran SIN_PUENTE y descartan
+#     conteos previos. S81/S82/Validación/KH siguen en DISENO.
+#   - Sin ai_service, la inferencia de visión responde 502 ai_inference_unavailable
+#     (fail-closed); las sugerencias caen a "Fallback Local" declarado.
+#   - data/ está fuera de Git: el preview acústico de primer resultado degrada a NO_DATA.
+#   - NO se activa AI_BACKEND=onnx; M1 sigue congelado y M2 `single-use` no se re-ejecuta.
+
+previews:
+  generation: "off"
+
+services:
+  # ---------------------------------------------------------------------------
+  # Etapa 1 · Frontend estático (Vite build -> dist/, SPA rewrite)
+  # ---------------------------------------------------------------------------
+  - type: web
+    runtime: static
+    name: sigct-frontend
+    branch: feat/ml-vision-audio-pipeline
+    autoDeployTrigger: commit
+    buildCommand: cd src/frontend && npm ci && npm run build
+    staticPublishPath: src/frontend/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+    envVars:
+      # Vite 5: fijar Node para reproducibilidad (package.json no declara engines).
+      - key: NODE_VERSION
+        value: "20.19.0"
+      # Build-time: Vite hornea este valor. Es el ORIGIN del backend, sin /api:
+      # AuthContext.jsx y useRoboticsApi.js construyen sus rutas como /api/...
+      # sobre esta base (useRoboticsApi.js ya normalizado; no espera /api en la base).
+      - key: VITE_API_URL
+        value: https://sigct-backend.onrender.com
+
+  # ---------------------------------------------------------------------------
+  # Etapa 2 · Backend web ligero (Django 4.2 + Gunicorn)
+  # ---------------------------------------------------------------------------
+  - type: web
+    runtime: python
+    name: sigct-backend
+    plan: free
+    region: oregon
+    branch: feat/ml-vision-audio-pipeline
+    autoDeployTrigger: commit
+    buildCommand: pip install -r src/backend/requirements.txt
+    # 1 worker x 2 threads: huella acotada para los 512 MB del plan free.
+    startCommand: cd src/backend && python -m gunicorn sigct_backend.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 2 --timeout 120
+    # Render acepta 2xx/3xx como healthy. /api/health/ responde sin tocar BD.
+    # settings.py activa SECURE_SSL_REDIRECT en producción; Gunicorn necesita
+    # confiar en el proxy para X-Forwarded-Proto y no cerrar el bucle TLS.
+    healthCheckPath: /api/health/
+    envVars:
+      # Django 4.2 no soporta el Python 3.14 por defecto de Render (2026-11).
+      - key: PYTHON_VERSION
+        value: "3.12.9"
+      - key: DJANGO_DEBUG
+        value: "false"
+      # Fallo cerrado: settings.py lanza ImproperlyConfigured si falta en producción.
+      - key: SECRET_KEY
+        sync: false
+      # Coincide con el Host que Render envía en los health checks.
+      - key: ALLOWED_HOSTS
+        value: sigct-backend.onrender.com
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://sigct-frontend.onrender.com
+      - key: CSRF_TRUSTED_ORIGINS
+        value: https://sigct-frontend.onrender.com
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: sigct-db
+          property: connectionString
+      # AI_SERVICE_URL se deja OUT: los adaptadores usan http://ai_service:8081
+      # y capturan RequestException; el backend responde 502 fail-closed.
+      # AI_BACKEND NO se declara: el default 'tf' permanece intacto.
+
+databases:
+  # Free = 1 GB, expira a los 30 días (14 de gracia). No para producción.
+  - name: sigct-db
+    plan: free
+    databaseName: sigct_db
+    user: sigct_user

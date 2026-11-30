@@ -1677,6 +1677,24 @@ El sistema sufrió una caída total del entorno de desarrollo (frontend inaccesi
 
 ---
 
+#### 📅 **29 de Noviembre 2026 | `RENDER_YAML_BLUEPRINT_PUBLICATION` — Render bajo `sigctrural@gmail.com`**
+
+**Sesión**: preparación integral y publicación controlada de `render.yaml` sobre `feat/ml-vision-audio-pipeline` · HEAD `4d53ad3c1af3ece154fb7f7d9e8e4d0eeafcb982` (coincide con el tip remoto verificado por `git ls-remote`). Cuenta Render exclusiva: `sigctrural@gmail.com`. **Autorización explícita de Bernardo para commit y push**, vigente solo para esta misión de despliegue.
+
+> **`supersedes` (2026-11-29, aditivo):** el estado «`render.yaml` pausado» del bloque de ratificación D5-A..D5-D se conserva como snapshot de esa decisión y queda **supersedido** por este bloque: el blueprint se publica ahora con commit y push autorizados. D5-A..D5-D, `G-3b` y el holdout no se reabren ni se elevan.
+
+- **Auditoría de producción (solo lectura en `settings.py` / `requirements.txt`)**: `ALLOWED_HOSTS` y `CORS_ALLOWED_ORIGINS` se parsean como listas separadas por coma → se declara un host/origen exacto cada uno. `DATABASE_URL` se inyecta desde `sigct-db` y `dj_database_url` lo consume con `conn_max_age=600, conn_health_checks=True`. `SECRET_KEY` usa `sync: false` y `settings.py` falla cerrado si falta con `DJANGO_DEBUG=false`. `CSRF_TRUSTED_ORIGINS` se declara con el origen exacto del frontend; **honestidad**: `settings.py` aún no lo mapea desde entorno, pero las vistas DRF son `csrf_exempt` con JWT y el admin no se usa cross-origin, así que la API no depende de él hoy. **No se añade `collectstatic` ni WhiteNoise**: no hay `STATIC_ROOT`, ni `WhiteNoiseMiddleware`, ni dependencia `whitenoise`; los assets los sirve el servicio estático separado.
+- **Blueprint**: `startCommand` con `--workers 1 --threads 2 --timeout 120` (512 MB del plan free); `healthCheckPath: /api/health/`; `FORWARDED_ALLOW_IPS: "*"` para que `SECURE_SSL_REDIRECT=True` no genere bucle TLS en el healthcheck; `ai_service` fuera de esta etapa; `AI_SERVICE_URL` y `AI_BACKEND` ausentes (`tf` por defecto). Comentario obsoleto de `useRoboticsApi.js` corregido: ya construye `/api/...` sobre una base sin sufijo. Sin M2, sin `single-use`, sin reentrenar M1 y sin mezcla C1/C0.
+- **Hash de `render.yaml` tras la edición autorizada**: `c90bac0cfe17d0c935e8a20fb6ca1ad6a30b9ea5` (blob Git). El cambio de hash es esperado y queda reportado explícitamente.
+- **Verificaciones pre-push**: `python src/backend/manage.py check` con entorno efímero en subshell (`DJANGO_DEBUG=false`, `SECRET_KEY` temporal, hosts/CORS/CSRF de Render y `DATABASE_URL` de prueba sin conexión) desde venv temporal **fuera del repo** → `System check identified no issues` · EXIT 0. `npm run build` EXIT 0 con `VITE_API_URL=https://sigct-backend.onrender.com` y de nuevo EXIT 0 sin la variable; `dist/` final restaurado dev-neutral. Parser YAML + aserciones del blueprint → OK.
+- **Candados**: `git diff --exit-code` sobre los 5 protegidos del corte A+B → 0; 10 hashes críticos coinciden con HEAD (`d45d7fe0f50a`, `48a981dcf828`, `f4348eb53ca7`, `80f0fd38a66f`, `8c1af216eaf6`, `733c2ea19d07`, `334b41ca9650`, `48339cd1f0de`, `f8cdd35bf60e`, `4f355fd245c8`). Cero `.md` nuevos (solo edición aditiva de este canónico). No se tocaron `data/`, `benchmark/`, `tools/`, Docker, puertos, `stash@{0}`, tags ni el registry. UBTN sigue `DISENO`, ONNX dormido y `G-3b` abierto con holdout vacío.
+- **Git**: `git add render.yaml docs/MASTERDOC.md` (sin `git add -A`), commit exacto `chore(deploy): configure render.yaml blueprint for sigct-frontend and sigct-backend` y push a `origin feat/ml-vision-audio-pipeline`.
+- **Chequeo Render**: no hay CLI `render` ni `RENDER_API_KEY` en el entorno local, por lo que no se puede crear/actualizar el Blueprint por API. Render usa OAuth en navegador: abrir `https://dashboard.render.com/blueprint/new?repo=https://github.com/badolgm/sigcTiArural` **con la cuenta `sigctrural@gmail.com`**, aplicar el blueprint y completar manualmente `SECRET_KEY` (`sync: false`).
+
+**Resultado**: ✅ blueprint auditado, validado y publicado en Git; despliegue en Render pendiente únicamente de la sesión OAuth y del valor de `SECRET_KEY` bajo la cuenta exclusiva autorizada.
+
+---
+
 ## Apéndice A: Enlaces y Referencias
 
 ### A.1 Ruta de Continuidad Operativa
