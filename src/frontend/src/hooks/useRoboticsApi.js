@@ -1,7 +1,11 @@
 import { useState, useEffect } from 'react';
 import { resolveEndpoint } from '../config/endpoints.js';
 
-const API_BASE_URL = resolveEndpoint(import.meta.env.VITE_API_URL, '/api');
+// VITE_API_URL es el ORIGIN del backend (sin sufijo /api): misma convención que
+// AuthContext.jsx y render.yaml. El prefijo /api se añade en la ruta, no en la
+// base, para que el valor de Render y el dev server (fallback '') alcancen el mismo
+// endpoint canónico /api/robot-telemetry/ (api/urls.py -> router.register).
+const API_BASE_URL = resolveEndpoint(import.meta.env.VITE_API_URL, '');
 
 export const useRoboticsApi = (robotId) => {
   const [telemetry, setTelemetry] = useState(null);
@@ -13,7 +17,7 @@ export const useRoboticsApi = (robotId) => {
     
     const fetchTelemetry = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/robot-telemetry/?robot__robot_id=${robotId}&ordering=-timestamp&limit=1`);
+        const response = await fetch(`${API_BASE_URL}/api/robot-telemetry/?robot__robot_id=${robotId}&ordering=-timestamp&limit=1`);
         
         if (!response.ok) {
           throw new Error('Error fetching telemetry');

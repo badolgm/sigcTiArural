@@ -241,6 +241,8 @@ M2 @ validation (3 373, seed 42): **macro-F1 0.9937** · balanced 0.9943 · weig
 | **D5-C** | Autoridad de etiqueta | Fitopatólogo adjudica; κ ≥ 0.80 |
 | **D5-D** | Umbrales `HOLDOUT_PASS` | macro-F1 ≥ 0.80, ninguna clase < 0.60, ECE ≤ 0.10 |
 
+> **`supersedes` (2026-11-29 · ratificación explícita de Bernardo):** la tabla anterior queda preservada como **snapshot de recomendaciones abiertas**; en caso de conflicto prevalece esta ratificación. Bernardo ratifica las cuatro decisiones recomendadas para el holdout agrícola `real_world_holdout_v1` / `G-3b`: **D5-A** = umbral de gate **≥30 muestras por clase (480 totales en 16/16 clases)**, apuntando operativamente a **50/clase**; **D5-B** = captura de campo **en colaboración con fitopatólogo / SENA** para el **ground truth**; **D5-C** = **adjudicación por fitopatólogo** con acuerdo inter-anotador **κ ≥ 0.80**; **D5-D** = `HOLDOUT_PASS` con **macro-F1 ≥ 0.80**, **ninguna clase < 0.60** y **ECE ≤ 0.10**. La ratificación **no ejecuta** captura, movimiento de archivos, entrenamiento, evaluación ni publicación: **`G-3b` sigue ABIERTO** hasta materializar y verificar las evidencias **G3b-1..G3b-8** (holdout ≥30/clase y 480 totales, procedencia, integridad, sin fuga, doble revisión con κ ≥0.80, métricas finales, model card y acta de gobernanza). `real_world_holdout_v1` permanece **intocable / vacío (0 archivos)**. **ONNX sigue dormido** con `AI_BACKEND=tf` por defecto; `M1` continúa como baseline oficial congelado y `M2` como challenger sin promoción, sin `single-use`, sin reentrenamiento y sin mezcla C1/C0. Sin `git add`, commit, push, tags ni stash.
+
 ---
 
 ## 9.2 No ejecutado

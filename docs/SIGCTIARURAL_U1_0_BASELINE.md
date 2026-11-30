@@ -154,6 +154,25 @@ No se escribió código. No se modificó archivo del proyecto. Sin commits ni pu
 
 ---
 
+## 10. Verificación U1.0 ejecutada (2026-11-29) — Paso 2A
+
+> **Alcance:** registro del snapshot funcional y de la regresión baseline. Rama `feat/ml-vision-audio-pipeline` · HEAD `8386f6a2c6b5be703f2e7a3bffe6fb0d5d217142`. Sin `git add`, commit, push, merge, rebase, stash ni tags nuevos. Sin tocar `data/`, `benchmark/`, `tools/`, `knowledgeRegistry.generated.json`, Docker ni puertos. Verificación **estructural + compilación**, no corrida E2E en navegador (la misión prohíbe tocar puertos).
+
+| Ítem U1.0 | Resultado verificado | Evidencia |
+|---|---|---|
+| **14 rutas** | ✅ Las 14 rutas canónicas de §3 siguen presentes; ninguna eliminada ni renombrada. El HEAD además conserva **4 rutas aditivas** posteriores (`/hardware-catalog`, `/hardware/:id`, `/proyectos`, `/dashboard-cmsc`) → **18 declaraciones `<Route>`** (16 navegables + `/` + `*`). El conteo «14» es el conjunto congelado, **no un techo**: rige la regla «nunca se reduce». | `src/frontend/src/App.jsx` § «SISTEMA DE RUTAS» |
+| **12 comandos de voz** | ✅ Los 12 canónicos (`dashboard`, `home`, `labs`, `robotics`, `ai`, `docs`, `math`, `advanced-math-v2`, `lab-embedded`, `lab-telecom`, `lab-electronics`, `data-lab`) siguen en `routeMap`; hay 3 aditivos más en `App.jsx` (`advanced-math`, `proyectos`, `projectos`) y `cmsc` en `VOICE_NAV_TARGETS` → 15 y 16 entradas respectivamente, sin reducción. | `App.jsx` `handleNavigation`; `services/voiceContext.js` § `VOICE_NAV_TARGETS` |
+| **V3 (telemetría)** | ✅ `api/urls.py` registra `v3/telemetry/history/`, `v3/ai/crop-advice/`, `v3/telemetry/readings/` y `v3/ai/inference/`; `Dashboard.jsx` consume `/api/v3/telemetry/history/` vía `fetchTelemetryEnvelope`. Sin servicio, degrada a estado honesto (error/sin lecturas), nunca pantalla blanca. | `src/backend/api/urls.py` § V3; `pages/Dashboard.jsx` |
+| **3D de `/labs/robotics`** | ✅ `RoboticsLab.jsx` mantiene `React.lazy(() => import('../components/Telemetry3DScene'))` y su HUD; el build produce el chunk `Telemetry3DScene-*.js` (~174 kB). Sin cambios. | `labs/RoboticsLab.jsx`; artefacto `dist/assets/` |
+| **`/knowledge`** | ✅ Rutas `/knowledge` y `/knowledge/doc/:docId` → `KnowledgeHubLayout`; `docLoader.js` y `docsBySignal.js` leen `knowledgeRegistry.generated.json` (51 docs / 6 categorías) sin mutarlo (SHA-256 verificado, §11 del reporte). | `App.jsx`; `knowledge-hub/**` |
+| **Consola / banners** | ✅ Banners preservados (`SYSTEM DEBUG · {path}` solo en `import.meta.env.DEV`, `● SISTEMA OPERATIVO` en el Dashboard). No se abrieron puertos, por lo que no se puede afirmar «consola limpia» en vivo: se registra como **no ejecutado**, no como fallo. | `App.jsx:99-106`; `Dashboard.jsx` |
+
+**Compilación baseline:** `npm run build` en `src/frontend` → **EXIT 0**, `✓ built in 31.02s`, artefacto `index-D6HD4goL.js`, con los prefijos `/api/auth/login/` y `/api/robot-telemetry/` horneados correctamente cuando no hay `VITE_API_URL` (fallback relativo). `dist/` está gitignored: el build no altera el árbol versionado.
+
+**Limitación honesta:** no se ejecutó el recorrido visual de las 14 rutas ni la prueba de voz en vivo porque la misión prohíbe tocar puertos y `ai_service` (:8081) queda fuera de alcance. La voz en vivo sigue dependiente del servicio `/assist`; el fallback local declarado no se eleva a `REAL`. Este bloque **no cierra** la regresión visual pendiente; la cierra solo en su dimensión estructural y de compilación.
+
+---
+
 ## Referencias
 - [`SIGCTIARURAL_U1_BOOTSTRAP.md`](SIGCTIARURAL_U1_BOOTSTRAP.md) — plan de ejecución U1.1-U1.4 (archivos, criterios, rollback).
 - [`SIGCTIARURAL_U1_BLOCKERS_RESOLUTION.md`](SIGCTIARURAL_U1_BLOCKERS_RESOLUTION.md) — decisiones D-A..R-13.

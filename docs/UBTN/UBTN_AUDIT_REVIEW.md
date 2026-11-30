@@ -67,7 +67,7 @@
 | **A-4** | 🟠 | **Contrato `alert` duplicado y tópico inconsistente** | DATA_CONTRACTS §6 define `alert` (vía `physiological_alert` + notificación); EDGE_AI §3.2 y BBB §4 citan `ubtn/alert` global; el diseño nuevo (MQTT_ARCH £3, EVENT_STORMING §3.5) usa `ubtn/{node}/alert` + read-model API. Tres lugares sin consenso de tópico | Estandarizar `ubtn/{node_id}/alert` (mirror) y notar que la fuente de verdad son los eventos `physiological_alert`, el rastro API en read-model |
 | **A-5** | 🟠 | **Promesas P2 referenciadas como si fueran cercanas** | TinyML (ADR-14) y timeseries (ADR-18.puerta C) aparecen en ROADMAP/DOMAIN como "evolución", pero dependen de gaps físicos (P3 consumo, P4 LoRa) sin validar según RESEARCH_GAPS. El presupuesto no separa "línea base" de "expansión" | ROADMAP y EDGE_AI ya aclaran que son futuro gated; añadir nota explícita en ROADMAP §8 y DOMAIN §10 de que ADR-14 solo madura con RI cerrados |
 | **A-6** | 🟠 | **Dos deudas de diseño no resueltas explícitas** | (1) Broker único = SPOF (RSK). (2) RBAC finito depende de `FacilityId` de un contexto Identity que aún no existe (SECURITY_MODEL §6, GOBERNANZA); mientras tanto FacilityId es local | Aceptado en RUNBOOK RR-003 y SECURITY_MODEL §6 con nota de "deuda abierta hasta Identity" |
-| **A-7** | 🟠 | **Set de sensores (ADR-13) no cubre el "MVP temperatura" (ADR-05)** | ADR-05 recomienda validar "temperatura corporal" en MVP; el set base ADR-13 es `ADS1292R+MAX30102+MPU6050`, sin termistor/NTC en ese set. El mapa de canal (SENSOR §6) muestra `BODY_TEMP` solo vía "NTC/sensor temp" que NO está en ADR-13 | Decidir: (a) añadir NTC/DS18B20 al set MVP, o (b) redefinir MVP a RT (HR/RR/ECG) cubierto por el set actual. Requiere ADR |
+| **A-7** | 🟠 → ✅ 2026-11-29 | **Set de sensores (ADR-13) no cubre el "MVP temperatura" (ADR-05)** | ADR-05 recomienda validar "temperatura corporal" en MVP; el set base ADR-13 es `ADS1292R+MAX30102+MPU6050`, sin termistor/NTC en ese set. El mapa de canal (SENSOR §6) muestra `BODY_TEMP` solo vía "NTC/sensor temp" que NO está en ADR-13 | Decidir: (a) añadir NTC/DS18B20 al set MVP, o (b) redefinir MVP a RT (HR/RR/ECG) cubierto por el set actual. Requiere ADR. **Ratificado 2026-11-29 por Bernardo: opción (a)** — `DS18B20` / `BODY_TEMP` como variable MVP **propuesta**; `HR/RR` diferido; estado operativo `DISENO` hasta compra, montaje y 3 jornadas de evidencia |
 | **A-8** | 🟡 | **Tipografía/redacción en docs nuevos** | `UBTN_MQTT_ARCHITECTURE §4` "(retained, pun% update)"; `UBTN_OPERATIONS_RUNBOOK §2` "bridge reconéctase"; `UBTN_DATABASE_EVOLUTION §9` self-reference sin nombre de archivo; otras | Limpiar en reconciliación |
 
 ---
@@ -76,7 +76,7 @@
 
 1. **La familia es coherente en intención; el drift de nombres (A-1) ya fue reconciliado** y el único bloqueo real para "código-ready" en U1 es **A-7** (variable del MVP): un equipo nuevo ya lee un solo árbol de clases (`BiologicalNode`) tras la reconciliación.
 2. **La contradicción QoS/RETAIN (A-2) es exactamente el tipo de defecto que causa bugs de ops en campo:** si el operador cree que `status` es transitorio y el firmware lo trabaja como retained, el estado del nodo es ambigua. **Se resuelve a favor de QoS 1 + retained** (soporta LWT y la fuente de verdad del evento `NodoEstadoCambiado`).
-3. **La tensión MVP (A-7) es la más molesta del plan:** ADR-05 "temperatura" se recomendó cuando el set de hardware era otro; hoy recomendaría RT (HR) que el set actual cubre con MAX30102. **Es honesto re-leer ADR-05 y cerrar la elección en U1.** (Pendiente de debate; no es decisivo para la fase de diseño, es decisivo para la implementación del prototipo.)
+3. **La tensión MVP (A-7) es la más molesta del plan:** ADR-05 "temperatura" se recomendó cuando el set de hardware era otro; hoy recomendaría RT (HR) que el set actual cubre con MAX30102. **Es honesto re-leer ADR-05 y cerrar la elección en U1.** (Pendiente de debate; no es decisivo para la fase de diseño, es decisivo para la implementación del prototipo.) **Ratificado 2026-11-29 por Bernardo:** se cierra a favor de la temperatura corporal con `DS18B20`; el debate queda históricamente preservado y la elección es gobernada, no deducida del set actual.
 4. **La deuda de escalado (broker/PBK) y la dependencia de Identity (RBAC) están aceptadas pero deben permanecer visibles en el runbook y la seguridad** (como quedó), no escondidas en notas.
 5. **Punto fuerte:** la nueva capa (CONTEXT_MAP, AGGREGATE, EVENT_STORMING, MQTT, DB, HARDWARE, SECURITY, UX, RUNBOOK, DEPLOY, GAPS) **fija los baselines** (QoS/RETAIN de `status`, tópico `alert`, naming `BiologicalNode`, referencias de sección) que la fase de reconciliación aplicará a los documentos previos; el árbol documental no se rompe.
 
@@ -92,7 +92,7 @@
 | A-4 | Estandarizar tópico `alert` en todos los docs | ✅ hecho — `ubtn/{node_id}/alert` (mirror); `ubtn/alert` global deprecado |
 | A-5 | Añadir nota de dependencia en ROADMAP/DOMAIN | ✅ hecho — gate de gaps en DOMAIN_MODEL §10, ROADMAP y ADR_INDEX |
 | A-6 | Visibilidad en RUNBOOK/SECURITY (hecho) | ✅ deuda aceptada y visibilizada (OPR-002, SECURITY §6) |
-| A-7 | Decidir MVP (NTC o RT) + ADR | ⏳ deuda abierta — decisión en U1 antes de comprar hardware; nota en ADR_INDEX/ROADMAP U7/ARCHITECTURE §7 |
+| A-7 | Decidir MVP (NTC o RT) + ADR | ✅ **Ratificada por Bernardo el 2026-11-29**: `BODY_TEMP` con `DS18B20` como variable MVP **propuesta**; `HR/RR` (`MAX30102`) diferido. ADR-UBTN-05/13 actualizados. Estado operativo **`DISENO`** hasta compra, montaje y evidencia de 3 jornadas; sin firmware ni hardware desplegado |
 | A-8 | Corrección tipográfica | ✅ hecho — barrido en los 12 docs nuevos |
 
 ---
@@ -117,3 +117,5 @@
 ---
 
 *Auditoría crítica de diseño — sin implementación. La familia permanece en U0; los hallazgos altos A-1/A-2 están reconciliados y **A-7 queda como deuda abierta** que debe resolverse (decisión de MVP) antes de la compra de hardware del prototipo en U5/U7.*
+
+> **`supersedes` (2026-11-29, ratificación ejecutiva de Bernardo):** el cierre de esta auditoría se conserva como snapshot histórico y su referencia a A-7 como deuda abierta queda **supersedida**. A-7 está **ratificada**: `BODY_TEMP` con `DS18B20` como variable MVP propuesta, `HR/RR` diferido, con ADR-UBTN-05/13 actualizados y gate U1 cerrado en `GO` gobernado. El estado operativo de UBTN **sigue siendo `DISENO`**: la ratificación no compra, monta ni despliega hardware; la evidencia de 3 jornadas continúa siendo criterio de aceptación del prototipo.

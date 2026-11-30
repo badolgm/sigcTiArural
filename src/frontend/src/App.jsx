@@ -20,7 +20,9 @@ import HardwareCatalogPage from './pages/HardwareCatalogPage.jsx';
 import HardwareDetailPage from './pages/HardwareDetailPage.jsx';
 import ProjectsPage from './pages/ProjectsPage.jsx';
 import CmscDashboard from './pages/CmscDashboard.jsx';
+import MentoriaVivaPage from './mentoria/MentoriaVivaPage.jsx'; // Mentoría Viva por Perfil (Subpaso 2B, aditivo)
 import VoiceAssistant from './components/VoiceAssistant.jsx'; // Tu Asistente
+import VoiceStatusBadge from './components/VoiceStatusBadge.jsx'; // Paso 3: estado de voz aditivo (no reescribe S62)
 
 // Servicios
 import { fetchClusterNodesReal, fetchTelemetrySeriesReal } from './services/cloud.js';
@@ -138,6 +140,9 @@ const AppContent = () => {
           {/* --- CMSC DASHBOARD CIENTÍFICO (F3C v1 · envoltura aditiva) --- */}
           <Route path="/dashboard-cmsc" element={<CmscDashboard embedded onNavigate={handleNavigation} />} />
 
+          {/* --- MENTORÍA VIVA POR PERFIL (Subpaso 2B · ruta aditiva, sin tocar AuthGuard) --- */}
+          <Route path="/mentoria" element={<MentoriaVivaPage />} />
+
           {/* --- ERROR 404 --- */}
           <Route path="*" element={
             <div className="pt-32 text-center text-white">
@@ -157,6 +162,9 @@ const AppContent = () => {
 
       {/* 3. ASISTENTE DE VOZ (Siempre visible) */}
       <VoiceAssistant onNavigate={handleNavigation} />
+
+      {/* 3b. PASO 3 · badge aditivo: estado de voz y atajo `mentoria` (no toca S62) */}
+      <VoiceStatusBadge onNavigate={handleNavigation} />
       
     </div>
   );

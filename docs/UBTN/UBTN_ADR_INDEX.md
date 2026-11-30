@@ -41,13 +41,15 @@ Este documento es el **registro central (índice)** de las Decisiones Arquitect�
 
 > **Nota de coherencia:** los ADR `01–06` provienen de [`UBTN_ARCHITECTURE.md`](UBTN_ARCHITECTURE.md) §7; los ADR `07–16` de los documentos de diseño de la fase de profundización; los ADR `17–20` se registran en la fase de arquitectura profunda (MISIÓN CRÍTICA). Todos en estado `Propuesta` hasta el gate de aprobación de U0. Referencias de sección corregidas por auditoría (ver `UBTN_AUDIT_REVIEW.md` A-1/A-3).
 
+> **`supersedes` (2026-11-29, ratificación ejecutiva de Bernardo):** la nota anterior se preserva como snapshot histórico. Los ADR **UBTN-05** y **UBTN-13** quedan **ratificados** para la variable MVP: `BODY_TEMP` con **`DS18B20`** como sensor propuesto, `HR/RR` (`MAX30102`) diferido. El resto de los ADR permanece en `Propuesta`. La ratificación es **decisión de diseño gobernada**; UBTN sigue en `DISENO` hasta compra, montaje y evidencia de 3 jornadas.
+
 | ID | Título corto | Estado | Fuente (decisión) | Fuente (detalle) |
 |---|---|---|---|---|
 | **ADR-UBTN-01** | Bounded context `bio` hermano del Telemetry Context (no fundir con `SensorReading`) | 🟡 Propuesta | [`UBTN_ARCHITECTURE.md`](UBTN_ARCHITECTURE.md) §3.1 y §7 | §7. Tabla resumida |
 | **ADR-UBTN-02** | Puertos y repositorios propios del subdominio (`BiologicalReadingRepositoryPort`, `BiologicalNodeRepositoryPort`, `BioAlertPort`) | 🟡 Propuesta | [`UBTN_ARCHITECTURE.md`](UBTN_ARCHITECTURE.md) §3.6-3.7 y §7 | §7. Tabla resumida |
 | **ADR-UBTN-03** | Nueva señal EventBus `biological_reading` (source `bio`); `sensor_reading` intacta | 🟡 Propuesta | [`UBTN_ARCHITECTURE.md`](UBTN_ARCHITECTURE.md) §2.3, §3.8 y §7 | §7. Tabla resumida |
 | **ADR-UBTN-04** | BBB-01 como Gateway UBTN (evolución, no placa nueva) | 🟡 Propuesta | [`UBTN_ARCHITECTURE.md`](UBTN_ARCHITECTURE.md) §4.3 y §7; [`UBTN_BBB_EDGE_GATEWAY.md`](UBTN_BBB_EDGE_GATEWAY.md) §1 | §7. Tabla resumida |
-| **ADR-UBTN-05** | MVP de una sola variable vital end-to-end (*variable en revisión por auditoría A-7*) | 🟡 Propuesta | [`UBTN_ARCHITECTURE.md`](UBTN_ARCHITECTURE.md) §7; [`PLAN_MAESTRO.md`](PLAN_MAESTRO.md) §9.2 | §7. Tabla resumida |
+| **ADR-UBTN-05** | MVP de una sola variable vital end-to-end (*variable en revisión por auditoría A-7*; **ratificada 2026-11-29: `BODY_TEMP` / `DS18B20`**) | 🟢 **Ratificada por el dueño 2026-11-29** (diseño; UBTN sigue `DISENO`) | [`UBTN_ARCHITECTURE.md`](UBTN_ARCHITECTURE.md) §7; [`PLAN_MAESTRO.md`](PLAN_MAESTRO.md) §9.2 | §7. Tabla resumida |
 | **ADR-UBTN-06** | Umbrales fisiológicos primero, ML/DL después | 🟡 Propuesta | [`UBTN_ARCHITECTURE.md`](UBTN_ARCHITECTURE.md) §4.5 y §7; [`PLAN_MAESTRO.md`](PLAN_MAESTRO.md) §9.3 | §7. Tabla resumida |
 | **ADR-UBTN-07** | Catálogo abierto de canales biométricos (`BiologicalMetric` dinámico por canal) | 🟡 Propuesta | [`UBTN_DOMAIN_MODEL.md`](UBTN_DOMAIN_MODEL.md) §4.3 | §10. Decisiones Registradas |
 | **ADR-UBTN-08** | Forma factor del nodo según especie + renombre `CollarDevice`→`BiologicalNode` (collar / tag / bolo ruminal / nodo de colmena / boya de estanque) | 🟡 Propuesta | [`UBTN_DOMAIN_MODEL.md`](UBTN_DOMAIN_MODEL.md) §3.3 y §8; [`UBTN_USE_CASES.md`](UBTN_USE_CASES.md) §9 | §10. Decisiones Registradas |
@@ -55,7 +57,7 @@ Este documento es el **registro central (índice)** de las Decisiones Arquitect�
 | **ADR-UBTN-10** | Identidad y deduplicación por `(device_id, captured_at, reading_signature)` | 🟡 Propuesta | [`UBTN_DATA_CONTRACTS.md`](UBTN_DATA_CONTRACTS.md) §3; [`UBTN_BBB_EDGE_GATEWAY.md`](UBTN_BBB_EDGE_GATEWAY.md) §2.2 | §10. Decisiones Registradas |
 | **ADR-UBTN-11** | Envelope V4 con `context`, `contract_version`, `source_mode`, `items` (mismo estilo del contrato telemetry V3) | 🟡 Propuesta | [`UBTN_DATA_CONTRACTS.md`](UBTN_DATA_CONTRACTS.md) §2 | §10. Decisiones Registradas |
 | **ADR-UBTN-12** | MQTT 5 como protocolo base nodo↔broker con TLS/PSK; LoRaWAN como lazo opcional de reserva rural; `status` QoS 1 + RETAIN | 🟡 Propuesta | [`UBTN_SENSOR_CATALOG.md`](UBTN_SENSOR_CATALOG.md) §4 y §7; [`UBTN_EDGE_AI_STRATEGY.md`](UBTN_EDGE_AI_STRATEGY.md) §3.2 | §7. Decisiones Registradas |
-| **ADR-UBTN-13** | Set biométrico base `ADS1292R + MAX30102 + MPU6050`; `MAX86150` como opción de consolidación | 🟡 Propuesta | [`UBTN_SENSOR_CATALOG.md`](UBTN_SENSOR_CATALOG.md) §7 | §7. Decisiones Registradas |
+| **ADR-UBTN-13** | Set biométrico base `ADS1292R + MAX30102 + MPU6050`; `MAX86150` como opción de consolidación; **`DS18B20` añadido al set MVP propuesto para `BODY_TEMP` (2026-11-29)** | 🟢 **Ratificada por el dueño 2026-11-29** (solo diseño; sin compra) | [`UBTN_SENSOR_CATALOG.md`](UBTN_SENSOR_CATALOG.md) §7 | §7. Decisiones Registradas |
 | **ADR-UBTN-14** | Edge-first: umbrales y reglas en gateway/BBB, TinyML (TFLite/MicroPython) como evolución posterior en BBB-02 (depende de gaps físicos — ver `UBTN_RESEARCH_GAPS.md`) | 🟡 Propuesta | [`UBTN_EDGE_AI_STRATEGY.md`](UBTN_EDGE_AI_STRATEGY.md) §5 | §9. Decisiones Registradas |
 | **ADR-UBTN-15** | `Offline-first` con buffer *store-and-forward* local (SQLite + reintento/backoff) en la ruta edge | 🟡 Propuesta | [`UBTN_EDGE_AI_STRATEGY.md`](UBTN_EDGE_AI_STRATEGY.md) §4; [`UBTN_BBB_EDGE_GATEWAY.md`](UBTN_BBB_EDGE_GATEWAY.md) §2.2 | §9. Decisiones Registradas |
 | **ADR-UBTN-16** | Gobernanza de dato biométrico: minimización, retención, consentimiento de manejo animal y pseudonimización de `AnimalSubject` | 🟡 Propuesta | [`UBTN_RISK_ANALYSIS.md`](UBTN_RISK_ANALYSIS.md) §5.1 y §7 | §7. Decisión registrada |
@@ -97,6 +99,12 @@ Este documento es el **registro central (índice)** de las Decisiones Arquitect�
 ---
 
 ## 4. Detalle de Decisiones Registradas en esta Fase (Resumen Ejecutivo)
+
+### ADR-UBTN-05 — Ratificación ejecutiva de la variable MVP (2026-11-29)
+**Decisión ratificada por Bernardo Adolfo Gómez Montoya:** la única variable vital del MVP UBTN es **`BODY_TEMP` (temperatura corporal)**, con **`DS18B20` (1-Wire)** como sensor **propuesto** para la fase de prototipo. `HR/RR` (`MAX30102`) y actividad quedan **diferidas** a fases posteriores gateadas.
+**Alternativa no adoptada:** redefinir el MVP a `HR/RR/ECG` apoyándose en el set ADR-13 actual (`ADS1292R + MAX30102 + MPU6050`).
+**Estado honesto:** decisión de **diseño gobernado**; UBTN permanece `DISENO` hasta compra, montaje y evidencia de 3 jornadas de contacto. Sin firmware desplegado ni hardware adquirido. ADR-13 se actualiza de forma aditiva para incorporar `DS18B20` al set MVP propuesto.
+**Detalle:** [`UBTN_AUDIT_REVIEW.md`](UBTN_AUDIT_REVIEW.md) A-7 y §5; [`SIGCTIARURAL_U1_BLOCKERS_RESOLUTION.md`](../SIGCTIARURAL_U1_BLOCKERS_RESOLUTION.md) §7.
 
 ### ADR-UBTN-07 — Catálogo abierto de canales biométricos
 **Decisión:** `BiologicalReading` modela su contenido como un mapa de canales (`SensorChannel → BiologicalMetric`), no como campos fijos. Cada canal declara `value`, `unit`, `physiological_range`, `sample_rate_hz`.
@@ -194,6 +202,7 @@ Estas decisiones están **protegidas** y cualquier propuesta de cambio requiere 
 |---|---|---|
 | 2026-09-13 | Registro central ADR creado en Fase U0. ADRs 01-06 re-indexados desde `UBTN_ARCHITECTURE.md` §7; ADRs 07-16 registrados desde los documentos de diseño de esta fase. Todos en estado Propuesta. Sin código nuevo. |
 | 2026-09-13 | **MISIÓN CRÍTICA:** registrados ADRs 17-20 (evolución de telemetría, persistencia, seguridad, UX). Renombrado `CollarDeviceRepositoryPort`→`BiologicalNodeRepositoryPort` (ADR-02/ADR-08). Corregidas referencias de sección por auditoría (ADR-07→§4.3, ADR-08→§3.3/§8, ADR-09/10→§3-4, ADR-12→§4 del catálogo). Nota de variable MVP abierta (A-7) y dependencia de gaps para TinyML (A-5). Sin código nuevo. |
+| 2026-11-29 | **Ratificación ejecutiva de Bernardo (Paso 1):** cierre de A-7 a favor de `BODY_TEMP` / `DS18B20` como variable MVP propuesta; `HR/RR` diferido. ADR-UBTN-05 y ADR-UBTN-13 pasan a `Ratificada por el dueño` (diseño). UBTN sigue `DISENO` hasta compra, montaje y 3 jornadas de evidencia. Sin código, sin hardware, sin operaciones Git. |
 
 ---
 

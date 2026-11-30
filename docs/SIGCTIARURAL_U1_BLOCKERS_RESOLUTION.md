@@ -21,6 +21,8 @@
 
 > **`supersedes` (2026-11-29, Bloque D — diagnóstico solo lectura):** el título «Resolución de los bloqueantes NO GO → GO» y la fila `D-A-7` («señal = Temperatura (DS18B20)») se leen como **recomendación técnica no ratificada**, no como decisión ejecutiva: el checklist de §7 mantiene `D-A-7` sin marcar y no hay ADR aprobado ni firma del dueño en `docs/`. En consecuencia **A-7 sigue abierto** conforme a `docs/UBTN/UBTN_AUDIT_REVIEW.md` §3/§5 y a `docs/MASTERDOC.md` §3.3 y su bitácora UBTN de 2026-09-13: la alternativa NTC/DS18B20 es la propuesta única, pero **no se ha ratificado** frente a HR/RR (`MAX30102`), no hay evidencia en el repositorio de compra/despliegue de hardware del prototipo y no se ha iniciado U1. Esta nota **no cierra el gate U1**, no autoriza Fase 9 y no convierte la recomendación en evidencia de implementación.
 
+> **`supersedes` (2026-11-29, cierre documental del Paso 1 · ratificación ejecutiva):** la nota anterior se conserva como snapshot histórico y queda **supersedida** por la firma explícita de Bernardo Adolfo Gómez Montoya de fecha **2026-11-29**. Los 6 bloqueantes (D-A, D-B, D-C, D-D, D-A-7, R-13) y la **7ª confirmación del gate U1** quedan **ratificados**. `D-A-7` se cierra a favor de **`DS18B20` / `BODY_TEMP` (temperatura corporal) como variable MVP propuesta de UBTN**, con `HR/RR` (`MAX30102`) y actividad diferidos a fases posteriores. El gate U1 pasa a **`GO` gobernado**, condicionado a `U1.0` (snapshot funcional + regresión baseline) y a los criterios verificados de Fases 7/8; **UBTN permanece `DISENO`** hasta compra, montaje y evidencia de 3 jornadas. Esta ratificación **no** autoriza hardware/firmware, ONNX, re-ejecución de M2 ni mezcla C1 con C0, y **no** modifica `render.yaml` (pausado, sin push ni deploy).
+
 ---
 
 ## 1. D-A — Auth
@@ -221,6 +223,8 @@ Telemetría" — prohibido explícitamente. Con instanciación aditiva, Robótic
 
 # **GO CON CONDICIONES**
 
+> **`supersedes` (2026-11-29):** el veredicto `GO CON CONDICIONES` de 2026-09-14 se conserva como snapshot histórico y queda **supersedido** por el **`GO` gobernado** ratificado por Bernardo el 2026-11-29 (6 decisiones + confirmación del gate U1). Sigue condicionado a `U1.0` y a los criterios verificados de Fases 7/8; no equivale a autorización de código ni de compra de hardware UBTN.
+
 **Justificación técnica:** los 6 bloqueantes son **decisiones del dueño**, no defectos de diseño.
 Cada uno tiene una **recomendación única y verificada en código** (D-A latente; D-B relabel honesto
 en U1.3; D-C diferido; D-D módulo estático patrón `lab-data.js`; D-A-7 temperatura DS18B20; R-13
@@ -244,13 +248,15 @@ código confirmaron que nada de lo analizado rompe rutas, labs, telemetría, `Se
 
 ### Checklist de cierre para el dueño
 
-- [ ] D-A: auth latente (sin rutas) en U1.
-- [ ] D-B: relabel del banner a estado honesto durante U1.3.
-- [ ] D-C: generador diferido; ampliación del índice aditiva y manual en U1.4.
-- [ ] D-D: `catalog-data.js` (módulo JS estático, patrón `lab-data.js`) como fuente de verdad.
-- [ ] D-A-7: MVP UBTN = temperatura corporal (DS18B20); HR/actividad como fases posteriores.
-- [ ] R-13: `Telemetry3DScene` con instancia aditiva en Telemetría; Robótica intacta.
-- [ ] Confirma gate U1 (cierre/override de Fases 7-8 o acto de paso explícito).
+- [x] **D-A — Ratificado 2026-11-29 por Bernardo:** auth latente (sin rutas) en U1.
+- [x] **D-B — Ratificado 2026-11-29 por Bernardo:** relabel del banner a estado honesto durante U1.3.
+- [x] **D-C — Ratificado 2026-11-29 por Bernardo:** generador diferido; ampliación del índice aditiva y manual en U1.4.
+- [x] **D-D — Ratificado 2026-11-29 por Bernardo:** `catalog-data.js` (módulo JS estático, patrón `lab-data.js`) como fuente de verdad.
+- [x] **D-A-7 — Ratificado 2026-11-29 por Bernardo:** MVP UBTN = temperatura corporal (`DS18B20` / `BODY_TEMP`) como variable propuesta; `HR/RR` (`MAX30102`) y actividad en fases posteriores. Estado operativo `DISENO` hasta compra, montaje y evidencia de 3 jornadas.
+- [x] **R-13 — Ratificado 2026-11-29 por Bernardo:** `Telemetry3DScene` con instancia aditiva en Telemetría; Robótica intacta.
+- [x] **Gate U1 — Confirmado 2026-11-29 por Bernardo:** cierre gobernado de Fases 7/8, condicionado a `U1.0` (snapshot + regresión baseline) y a los criterios verificados; acta registrada en `PLAN_MAESTRO.md` §3.4-§3.5 y en `MASTERDOC.md`. `render.yaml` permanece pausado.
+
+**Ratificación ejecutiva (2026-11-29):** las 7 casillas quedan firmadas por Bernardo Adolfo Gómez Montoya. El paso a `GO` gobernado habilita `U1.0 → U1.1` y la Fase 9 bajo la regla de un MVP por línea (`BODY_TEMP` / `DS18B20` para UBTN), sin elevar UBTN a `REAL`/`REAL-LOCAL` ni autorizar implementación física.
 
 ---
 

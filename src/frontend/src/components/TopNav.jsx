@@ -29,6 +29,7 @@ const TopNav = ({ clusterNodes }) => {
     { name: 'IA Predictiva', path: '/ai-predictive' },
     { name: 'Proyectos', path: '/proyectos' },
     { name: 'Conocimiento', path: '/knowledge' },
+    { name: 'Mentoría', path: '/mentoria' },
   ];
 
   // Lógica de estado del clúster

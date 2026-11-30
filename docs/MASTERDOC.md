@@ -343,6 +343,8 @@ Documentos de referencia (diseño, no implementación):
 
 **Restricciones de gobernanza:** la implementación (Fases U1+) queda subordinada al cierre de las Fases 7-8 del `PLAN_MAESTRO.md` y al criterio de un único MVP de una variable vital (recomendado: temperatura corporal — variable en revisión por hallazgo A-7) antes de escalar.
 
+> **`supersedes` (2026-11-29, ratificación ejecutiva de Bernardo):** las notas de 2026-09-13 precedentes se conservan como snapshots históricos y quedan **supersedidas**: A-7 está ratificada a favor de `BODY_TEMP` / `DS18B20`, Fases 7/8 están cerradas por acta gobernada y el gate `U1` está en `GO` condicionado a `U1.0`. El detalle del acta y de la Fase 9 habilitada se registra en la bitácora de este mismo documento bajo la fecha 2026-11-29. UBTN continúa `DISENO` hasta compra, montaje y evidencia de 3 jornadas.
+
 ---
 
 ## 4. Checklist de Validaciones Críticas Pendientes
@@ -1559,6 +1561,119 @@ El sistema sufrió una caída total del entorno de desarrollo (frontend inaccesi
 - Ejecutar U1.0 (snapshot + regresión baseline) y luego U1.1: `catalog-data.js` + `HardwareCatalogPage.jsx` + ruta `/hardware-catalog`.
 
 **Resultado**: ✅ NO GO → GO CON CONDICIONES → GO para U1.1; plan de ejecución aditivo y reversible; todo el ecosistema preservado (NADA DESAPARECE).
+
+---
+
+#### 📅 **29 de Noviembre 2026 | CIERRE GOBERNADO DE FASES 7/8 → GATE U1 → FASE 9 HABILITADA (Paso 1)**
+
+**Sesión**: cierre técnico y documental del Paso 1 de la hoja de ruta consolidada: ratificación ejecutiva de los 6 bloqueantes y de la 7ª confirmación del gate U1, cierre gobernado de Fases 7 y 8, habilitación condicionada de Fase 9 y registro del acta. Solo documentación canónica existente, mediante actualizaciones aditivas / `supersedes`; cero código.
+**Responsable**: Bernardo Adolfo Gómez Montoya (ratificación explícita, 2026-11-29).
+**Rama**: `feat/ml-vision-audio-pipeline` · HEAD `8386f6a2c6b5be703f2e7a3bffe6fb0d5d217142`. Sin `git add`, commit, push, merge, rebase, stash ni tags nuevos.
+
+##### Ratificación registrada
+
+- **6 decisiones firmadas**: D-A (auth latente, sin rutas en U1) · D-B (relabel honesto del banner en U1.3) · D-C (generador diferido; índice ampliado de forma aditiva y manual en U1.4) · D-D (`catalog-data.js`, módulo JS estático patrón `lab-data.js`) · **D-A-7** (MVP UBTN = temperatura corporal con **`DS18B20`** / `BODY_TEMP`; `HR/RR` y actividad diferidos) · R-13 (`Telemetry3DScene` por instanciación aditiva, Robótica intacta).
+- **7ª firma**: confirmación del gate `U1` con cierre gobernado de Fases 7/8, **condicionada** a `U1.0` (snapshot funcional + regresión baseline: 14 rutas, 12 comandos de voz, V3, 3D de `/labs/robotics`, `/knowledge`) y a los criterios verificados de ambas fases.
+- **Estado de UBTN**: decisión de diseño ratificada; operativamente **`DISENO`**. No hay compra, montaje, firmware desplegado ni evidencia de campo; la validación de contacto en **3 jornadas** sigue siendo criterio de aceptación del futuro prototipo. La ratificación no eleva la señal a `REAL`/`REAL-LOCAL`.
+
+##### Acta de cierre de Fases 7 y 8
+
+- **Fase 7 — Refactorización modular por contextos**: se declara cerrada sobre sus criterios de salida (contextos con límites explícitos, contratos consumibles y versionados, cambios verificables con evidencia, funcionalidad existente intacta), con el registro documental existente como fuente de verdad.
+- **Fase 8 — Continuidad operativa, observabilidad y hardening**: se declara cerrada sobre sus criterios de salida (arranque reproducible desde cero, health checks verificados, entornos aislados, pipelines con estado honesto y evidencia asociada).
+- **Salvedad explícita agendada**: el saneamiento acotado de puertos/rutas del cliente HTTP **`VITE_API_URL`** (convención incompatible entre `AuthContext.jsx` y `useRoboticsApi.js`) queda **agendado como tarea de ejecución antes de publicar**. No se ejecuta en este cierre, no modifica contratos de productor y no invalida el acta; su normalización es un paso acotado del Paso 2.
+- **Veredicto**: `NO GO` → `GO CON CONDICIONES` (2026-09-14) → **`GO` gobernado** (2026-11-29), habilitando `U1.0 → U1.1` sin autorizar aún cambios de código.
+
+##### Fase 9 habilitada
+
+- Fase 9 pasa de «planificada» a **habilitada bajo la regla de un MVP por línea**. Para UBTN, el MVP es una sola variable validada de extremo a extremo: **`BODY_TEMP` / `DS18B20`** (sensor → ingesta → almacenamiento → visualización → alerta), con `HR/RR` y actividad como fases posteriores gateadas.
+- Puertos propios del subdominio (`BiologicalReadingRepositoryPort`, `BiologicalNodeRepositoryPort`, `BioAlertPort`) sin modificar `SensorReading` (ADR-UBTN-01). Cualquier ampliación requiere aprobación y gate propios.
+
+##### Restricciones preservadas
+
+`render.yaml` permanece **pausado** (sin push ni deploy). Sin ONNX en solitario, sin re-ejecución de M2 `single-use`, sin reentrenamiento de M1, sin mezcla C1 con C0, sin tocar `data/`, `benchmark/`, `tools/`, los 5 archivos protegidos del corte A+B (`65cf853`, incluido `signalCatalog.js`), `knowledgeRegistry.generated.json`, Docker, puertos, `stash@{0}` ni tags.
+
+**Resultado**: ✅ acta gobernada de Fases 7/8 registrada · Gate `U1` = `GO` condicionado a `U1.0` · Fase 9 habilitada con MVP UBTN `BODY_TEMP`/`DS18B20` · cero código, cero operaciones Git.
+
+---
+
+#### 📅 **29 de Noviembre 2026 | PASO 2A — SNAPSHOT U1.0 + NORMALIZACIÓN DE `VITE_API_URL`**
+
+**Sesión**: verificación U1.0 y saneamiento acotado de la convención del cliente HTTP en el frontend. Rama `feat/ml-vision-audio-pipeline` · HEAD `8386f6a2c6b5be703f2e7a3bffe6fb0d5d217142`. Sin `git add`, commit, push, merge, rebase, stash ni tags nuevos.
+
+- **U1.0 verificado y registrado** en `docs/SIGCTIARURAL_U1_0_BASELINE.md` §10: 14 rutas canónicas intactas (+4 aditivas), 12 comandos de voz intactos (+3 aditivos en `routeMap`, +`cmsc` en `VOICE_NAV_TARGETS`), V3 presente, 3D de `/labs/robotics` intacto, `/knowledge` resolviendo y `knowledgeRegistry.generated.json` sin mutar. `npm run build` baseline → EXIT 0 (31,02 s). La dimensión visual/E2E en navegador queda **expresamente no ejecutada** por la prohibición de tocar puertos; no se afirma «consola limpia» en vivo.
+- **`VITE_API_URL` normalizado**: se diagnosticó que `AuthContext.jsx` construye `${origin}/api/auth/login/` (correcto) mientras `useRoboticsApi.js` construía `${origin}/robot-telemetry/...` (sin `/api`), con un fallback distinto (`/api` vs `''`). En el artefacto de Render esto horneaba `https://sigct-backend.onrender.com/robot-telemetry/...`, ruta inexistente en `api/urls.py`. **Cambio quirúrgico en un solo archivo** (`src/frontend/src/hooks/useRoboticsApi.js`): mismo resolver y fallback `''` que AuthContext, con `/api` añadido en la ruta. Ambos consumidores convergen ahora en `/api/...` tanto en dev como en el build de Render. `AuthContext.jsx`, `endpoints.js`, `voiceContext.js`, `DataScienceLab.jsx` y `AIPredictiva.jsx` **no se tocan** (usan otras variables o ya son correctos). Ninguno de los 5 archivos protegidos del corte A+B fue modificado.
+- **Build-time**: `VITE_API_URL` se hornea en el bundle; el cambio exige `npm run build` (ya ejecutado). Se verificó con el valor real de `render.yaml` (+ build de producción EXIT 0) y se restauró el artefacto local dev-neutral. `render.yaml` sigue **pausado**, sin push ni deploy.
+- **Preparación**: listo para el **Subpaso 2B (Mentoría Viva por Perfil)**, que requiere misión explícita de código propia. UBTN sigue `DISENO`; sin ONNX, sin M2 `single-use`, sin reentrenar M1 y sin mezclar C1 con C0.
+
+**Resultado**: ✅ U1.0 registrado · `VITE_API_URL` coherente entre consumidores · build verificado · candados preservados.
+
+---
+
+#### 📅 **29 de Noviembre 2026 | SUBPASO 2B — MENTORÍA VIVA POR PERFIL (módulo + panel + ruta)**
+
+**Sesión**: arquitectura e implementación modular de Mentoría Viva por Perfil. Rama `feat/ml-vision-audio-pipeline` · HEAD `8386f6a2c6b5be703f2e7a3bffe6fb0d5d217142`. Sin `git add`, commit, push, merge, rebase, stash ni tags nuevos.
+
+- **Módulo de dominio**: `src/frontend/src/mentoria/mentoriaCatalog.js` declara 4 perfiles (agricultor/emprendedor · estudiante/aprendiz · técnico de campo · investigador/ingeniero) con la ruta canónica `necesidad → hardware/recursos → experimento/validación → proyecto productivo`, prerequisitos/acciones, lecturas recomendadas (16 `docId` verificados contra el registry de 51 docs) y estados honestos. Las convenciones `NO_DATA` y `SIN_PUENTE` son de presentación, no del canon de 7 estados.
+- **Integración no invasiva**: `MentoriaVivaPanel.jsx` (selector + stepper + chips), `MentoriaVivaPage.jsx` (vista delgada, sin duplicar `TopNav`/`VoiceAssistant`), `index.js` (barrel), ruta aditiva `/mentoria` en `App.jsx` y un único enlace descubridor en `TopNav`. **No se tocaron** los 5 archivos protegidos del corte A+B, `AuthGuard`, `data/`, `benchmark/`, `tools/` ni el registry.
+- **Fidelidad al estado real**: S30/telemetría V3 `REAL-LOCAL`; laboratorios/Pyodide `SIM`; S81/S82, UBTN y despliegue UBTN `DISENO`; puente `:8766` `SIN_PUENTE`; sin evidencia publicada = `NO_DATA`. UBTN sigue sin hardware/firmware activo; sin ONNX, sin M2 `single-use`, sin reentrenar M1 y sin mezclar C1 con C0.
+- **Documentación**: `docs/PLAN_MAESTRO.md` registra el `supersedes` que supera la nota «mentoría = principio/diseño» en su dimensión de GUI; cero `.md` nuevos. `render.yaml` permanece pausado, sin push ni deploy.
+
+**Resultado**: ✅ Mentoría Viva implementada como módulo/panel/ruta aditiva · estados honestos preservados · build verificado · candados intactos.
+
+---
+
+#### 📅 **29 de Noviembre 2026 | PASO 1 — MENTORÍA VIVA INTERACTIVA (corrección estructural + persistencia)**
+
+**Sesión**: continuación del Subpaso 2B sobre la misma rama `feat/ml-vision-audio-pipeline` · HEAD `8386f6a2c6b5be703f2e7a3bffe6fb0d5d217142`. Sin `git add`, commit, push, merge, rebase, stash ni tags nuevos. No se tocaron puertos, contenedores ni servicios.
+
+- **Corrección 1 — recurso `edge` (antes perdido en silencio)**: `mentoriaCatalog.js` define `REC.edge = { etiqueta: 'Edge Setup · BeagleBone Black (guía)', href: '/knowledge/doc/edge_setup', estado: 'SIM' }`. El `docId` `edge_setup` existe en el registry; el estado `SIM` evita presentar el clúster BBB como evidencia `REAL-LOCAL`. Las tres otras apariciones de `'edge'` son referencias de lectura (`LECT`) y ya eran válidas.
+- **Corrección 2 — HTML válido y perfil inicial alineado al canon**: `MentoriaVivaPanel.jsx` separa la selección/expansión del paso (único `<button>` en el encabezado) de los enlaces de recursos y lecturas (contenedor `<div>` hermano), eliminando el `<Link>` anidado. El perfil inicial pasa a `estudiante-aprendiz`; `agricultor-emprendedor` deja de auto-declararse `REAL-LOCAL` y queda como `DISENO` con `notaGobernanza` (objetivo futuro **GATED** CE-02, sin MVP real), conforme a `NAVIGATION_MODEL` §4 y `U1_BLOCKERS_RESOLUTION` §1. Se añade `EstadoChip` por perfil y `aria-pressed`/`aria-expanded`.
+- **Corrección 3 — persistencia versionada y checklist honesto**: nuevo módulo `src/frontend/src/mentoria/mentoriaProgress.js` con `PROGRESS_STORAGE_KEY='sigct-mentoria-progress'`, `PROGRESS_SCHEMA_VERSION=1`, saneo fail-closed (descarta versión desconocida, JSON inválido, perfiles/pasos/ids fuera de catálogo) y hook `useMentoriaProgress()`. Cada paso expone 3 ítems de checklist como **auto-declaración local**: marcados se guardan en el navegador, pero **no elevan estados, no validan evidencia y no sustituyen la verificación contra stores vivos** (reservada al Paso 2). Botón «Reiniciar progreso» y aviso explícito en el footer.
+- **Verificación**: script de resolución sobre el catálogo → **4 perfiles × 4 pasos · 0 recursos/lecturas perdidos · 3 ítems de checklist por paso · perfil inicial `estudiante-aprendiz` · agricultor `DISENO` con nota**. `npm run build` EXIT 0 en 37,69 s (pasada final), en modo dev-neutral (las 5 cadenas Render del bundle son literales preexistentes de `cloud.js`/docs, no variables horneadas; 0 coincidencias de `Price/${API_BASE}`). El Knowledge Hub empaqueta estos `.md` canónicos vía `import.meta.glob`, por lo que registrar la bitácora desplaza el hash del artefacto; se reporta el resultado del build, no un nombre de bundle que quedaría obsoleto. `git diff --exit-code` sobre los 5 protegidos del corte A+B = 0; 10 hashes críticos (5 protegidos + registry + acta M1/M2 + `VoiceAssistant.jsx` + `voiceContext.js` + `api/urls.py`) coinciden byte-a-byte con HEAD; `render.yaml` permanece sin versionar y `data/`, `benchmark/` y `tools/` sin cambios.
+- **Candados preservados**: cero `.md` nuevos, sin operaciones Git de escritura; UBTN sigue `DISENO` sin firmware; sin ONNX, sin M2 `single-use`, sin reentrenar M1 y sin mezclar C1 con C0. Ruta `/mentoria` y los 12 comandos de voz baseline intactos.
+
+**Resultado**: ✅ `/mentoria` queda interactivo y verificable en su propia capa de UI · gobernanza del perfil inicial corregida · build y candados verificados. Sin commit ni push.
+
+---
+
+#### 📅 **29 de Noviembre 2026 | PASO 2 — SONDA DE CAPACIDADES Y DIAGNÓSTICO DETERMINISTA**
+
+**Sesión**: continuación de Mentoría Viva sobre `feat/ml-vision-audio-pipeline` · HEAD `8386f6a2c6b5be703f2e7a3bffe6fb0d5d217142`. Sin `git add`, commit, push, merge, rebase, stash ni tags nuevos. No se tocaron puertos, contenedores ni servicios.
+
+- **Módulo nuevo (puro/aditivo)**: `src/frontend/src/mentoria/mentoriaCapabilities.js` con esquema `mentoria-capabilities-v1`. **No ejecuta `fetch`, no publica en stores, no escribe en localStorage, no eleva a `REAL` y no reescribe `llmUsed`**. Lee solo instantáneas existentes: `useLabStore` (`mathLiveSignal`, `bridgeStatus`, `signalRegistry.huerfano`, `electronicsData`), `visionEvidence` (`useVisionEvidence`), `voiceContext` (`VOICE_ASSIST_BASE`, `VOICE_CONTEXT_VERSION`, `buildVoiceContext`) y `honesty.js` (`HONESTY_STATES`, `honestyMeta`). Descarta `generatedAt` del contexto de voz para conservar determinismo.
+- **Cinco capacidades**: `inferencia-vision` · `senal-s35` · `simulacion-laboratorio` · `puente-acustico` · `asistente-voz`, cada una con `{capacidad, estado, fuente, evidencia, accionSugerida}` (más `id`, `ruta` y el `llmUsed` **leído** del origen). Reglas: `NO_DATA` si no hay `inference_executed=true` en la sesión; `SIN_PUENTE` sin transporte verificado (`:8766` / backend `/assist`); `bridgeStatus.connected=true` se reporta como valor heredado y `BRIDGE` como `HUERFANO` del registry, sin declarar ingesta; `REAL` del canon se degrada a `REAL-LOCAL` y cualquier valor desconocido a `NO_DATA`.
+- **Integración no invasiva**: `MentoriaVivaPanel.jsx` monta `<DiagnosticoCapacidades /}` con chips de estado y el único CTA hacia `/ai-predictive` cuando la capacidad de visión está `NO_DATA`/`ROTO`. El enlace vive en un `<div>`, nunca dentro de un botón; **`/mentoria` no dispara captura ni inferencia**. `index.js` exporta el esquema, estados, normalizador, meta de chip, función pura y hook.
+- **Verificación**: prueba aislada compilada con esbuild (defines dev-neutral de `import.meta.env`) fuera del repo → 5 capacidades · estados base `NO_DATA,NO_DATA,NO_DATA,SIN_PUENTE,SIN_PUENTE` · CTA únicamente en `inferencia-vision` · `REAL_emitido=false` incluso al forzar señal publicada con estado `REAL` y visión ejecutada (`REAL-LOCAL,REAL-LOCAL,SIM,SIN_PUENTE,SIN_PUENTE`) · `determinista=true` (dos llamadas idénticas) · entradas no mutadas (`llmUsed` intacto) · `normalizar(REAL)=REAL-LOCAL` · `normalizar(basura)=NO_DATA`. Estructura del panel: 3 bloques `button`, 0 `<Link>` anidado, 0 llamadas `fetch(` en `src/frontend/src/mentoria/`. `npm run build` EXIT 0 en modo dev-neutral: 1 hit de `mentoria-capabilities-v1` en el bundle y los mismos 5 literales Render preexistentes del Paso 1 (no variables horneadas); el único `Price/${API_BASE}` sigue siendo la frase de esta propia bitácora, no código fuente.
+- **Candados preservados**: cero `.md` nuevos (los dos módulos son JS), sin operaciones Git de escritura, `git diff --exit-code` sobre los 5 protegidos del corte A+B y 10 hashes críticos coincidentes con HEAD; `stash@{0}`, tags y `render.yaml` intactos. UBTN sigue `DISENO` sin firmware; sin ONNX, sin M2 `single-use`, sin reentrenar M1 y sin mezclar C1 con C0. Ruta `/mentoria` y los 12 comandos de voz baseline intactos.
+
+**Resultado**: ✅ diagnóstico determinista y de solo lectura integrado en `/mentoria`, sin fetch propio ni elevación de estados · build y candados verificados. Sin commit ni push.
+
+---
+
+#### 📅 **29 de Noviembre 2026 | PASO 3 — FICHA DE PROYECTO Y VOZ CONTEXTUAL ADITIVA**
+
+**Sesión**: continuación de Mentoría Viva sobre `feat/ml-vision-audio-pipeline` · HEAD `8386f6a2c6b5be703f2e7a3bffe6fb0d5d217142`. Sin `git add`, commit, push, merge, rebase, stash ni tags nuevos. No se tocaron puertos, contenedores ni servicios.
+
+- **Ficha determinista (módulo puro)**: `src/frontend/src/mentoria/mentoriaProjectCard.js` (`mentoria-project-card-v1`). Sin `fetch`, sin inferencia, sin `localStorage`, sin publicar en stores y con **`llmUsed:false` fijo**. Toma perfil (`mentoriaCatalog.js`), checklist persistido (`mentoriaProgress.js`), capacidades de solo lectura (`mentoriaCapabilities.js`) y solo emite lecturas con `docId` ya verificados en el registry. Salida congelada: `{perfil, progreso, cadena, lecturas, capacidades, evidencia, pendientes, cta, limitaciones}`. El estado de evidencia se deriva por agregación conservadora (`ROTO → NO_DATA → SIN_PUENTE → DISENO → HUERFANO → REF → SIM → REAL-LOCAL`) y **nunca es `REAL`**; el progreso del checklist se declara por separado como `AUTO_DECLARACION_LOCAL`. Integrado en `MentoriaVivaPanel.jsx` (4 pasos, barra de progreso, lecturas, pendientes/bajo gate y un único CTA a `/ai-predictive`) y exportado desde `index.js`. **La ficha no dispara captura ni inferencia.**
+- **Voz aditiva (5 módulos nuevos)**: `services/voiceCommands.js` · `services/voiceProfileContext.js` · `hooks/useVoiceStatusMachine.js` · `components/VoiceStatusBadge.jsx` · `services/voiceTransport.js`. El resolver `mentoria → /mentoria` vive en `voiceCommands.js`, **no en `VOICE_NAV_TARGETS`**: `resolverNavegacionVoz()` llama primero a `resolveVoiceTarget()` del contrato canónico, de modo que los **12 comandos baseline ganan siempre** y jamás se reemplazan. Normaliza acentos y prefijos; `Ir a mentoría viva` y `abre mentoria` resuelven `/mentoria`, mientras `Ir a laboratorios` no entra al vocabulario aditivo. `voiceTransport.js` **delega en el `postVoiceAudio` canónico sin fetch propio**, compone la navegación y publica la traza en un bus local; el badge lee la máquina de estados y ofrece el atajo etiquetado `ADITIVO_CLIENTE`.
+- **Intacto por diseño**: `VoiceAssistant.jsx` (`48339cd1f0de`) y `voiceContext.js` (`f8cdd35bf60e`) permanecen hash-idénticos a HEAD. No se reescribió el widget ni se alteró el vocabulario canónico; el mount en `App.jsx` es una sola importación y una sola línea junto al asistente, sin tocar `handleNavigation` ni el `routeMap`. **Límite honesto:** se reporta navegabilidad aditiva de cliente; el servicio `/assist` **no emite aún el token `mentoria`** (soporte backend fuera de alcance). No se afirma voz en vivo, E2E, consola limpia ni regresión visual.
+- **Verificación**: prueba aislada con esbuild y defines dev-neutral, fuera del repo → `llmUsed=false` · 4 pasos · 3/12 ítems declarados (25 %) · 7 lecturas únicas · `REAL_emitido=false` · ficha determinista y congelada · `estadoEvidencia(REAL,NO_DATA)=NO_DATA` · `estadoEvidencia(REAL-LOCAL)=REAL-LOCAL` · `cmd_mentoria=/mentoria` · `cmd_baseline=null` · precedencia demostrada (`/labs` con origen `BASELINE_12` frente a transcripción `mentoria`) · contexto de voz determinista con `llmUsed=false` · máquina `SIN_PUENTE → CON_TRAZA → ROTO` · transporte inicial `SIN_PUENTE` · entradas no mutadas · **0 `fetch(`** en los 6 módulos nuevos · panel con 3 bloques `button` y **0 `<Link>` anidado**. `npm run build` EXIT 0 antes y después de la bitácora, modo dev-neutral; el bundle contiene los esquemas `mentoria-project-card-v1` y `sigct-voice-status-machine-v1`, el evento `sigct:voice-additive-command`, los tokens baseline (`advanced-math-v2`, `lab-electronics`) y los mismos 5 literales Render preexistentes. No se fija nombre de artefacto: la bitácora se empaqueta vía `import.meta.glob` y desplaza el hash.
+- **Candados preservados**: cero `.md` nuevos (los módulos son JS/JSX), sin operaciones Git de escritura, `git diff --exit-code` sobre los 5 protegidos del corte A+B y 10 hashes críticos coincidentes con HEAD; `stash@{0}`, tags y `render.yaml` intactos. UBTN sigue `DISENO` sin firmware; sin ONNX, sin M2 `single-use`, sin reentrenar M1 y sin mezclar C1 con C0.
+
+**Resultado**: ✅ ficha del proyecto determinista y sin evidencia fabricada · comando `mentoria` navegable por adición con precedencia del baseline · widget y contrato de voz intactos · build y candados verificados. Sin commit ni push.
+
+---
+
+#### 📅 **29 de Noviembre 2026 | RATIFICACIÓN D5-A..D5-D — HOLDOUT AGRÍCOLA `G-3b`**
+
+**Sesión**: registro canónico de la ratificación de Bernardo sobre `feat/ml-vision-audio-pipeline` · HEAD `8386f6a2c6b5be703f2e7a3bffe6fb0d5d217142`. Sin `git add`, commit, push, merge, rebase, stash ni tags nuevos. No se tocaron `data/`, `benchmark/`, `tools/`, Docker, puertos, registry ni los 5 archivos protegidos del corte A+B.
+
+- **Acta**: `docs/ai/AI_R5_HOLDOUT_STRATEGY_REPORT.md` §9.1 conserva su tabla de recomendaciones como snapshot y añade un bloque `supersedes` con la ratificación de Bernardo (2026-11-29): **D5-A** ≥30 muestras/clase (480 totales en 16/16 clases; objetivo 50/clase); **D5-B** captura de campo en colaboración con fitopatólogo / SENA para ground truth; **D5-C** adjudicación por fitopatólogo con **κ ≥0.80**; **D5-D** `HOLDOUT_PASS` con **macro-F1 ≥0.80**, **ninguna clase <0.60** y **ECE ≤0.10**.
+- **Estado no elevado**: la ratificación no materializa ni valida evidencia. **`G-3b` sigue ABIERTO** hasta completar y verificar **G3b-1..G3b-8**; `real_world_holdout_v1` permanece **intocable / 0 archivos**. No se captura, mueve, entrena, evalúa ni publica.
+- **Candados**: **ONNX sigue dormido** (`AI_BACKEND=tf` por defecto; sin rebuild ni activación). `M1` = baseline oficial congelado; `M2` = challenger sin promoción, sin `single-use` y sin reentrenamiento; UBTN sigue `DISENO`; sin mezcla C1/C0; `render.yaml` pausado.
+- **Bitácora aditiva**: `docs/PLAN_MAESTRO.md` registra el mismo `supersedes` sin reescribir las notas de Fase 7/8, Subpaso 2B ni Pasos 1–3. Cero `.md` nuevos (los tres archivos editados ya existían). Sin operaciones Git de escritura.
+
+**Resultado**: ✅ D5-A..D5-D ratificados como gobernanza del holdout agrícola · `G-3b` abierto y holdout vacío · ONNX dormido · hashes, stash, tags y candados preservados. Sin commit ni push.
 
 ---
 
