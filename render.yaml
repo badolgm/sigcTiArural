@@ -48,7 +48,7 @@ services:
     name: sigct-frontend
     branch: feat/ml-vision-audio-pipeline
     autoDeployTrigger: commit
-    buildCommand: cd src/frontend && npm ci && npm run build
+    buildCommand: cd src/frontend && npm ci --legacy-peer-deps && npm run build
     staticPublishPath: src/frontend/dist
     routes:
       - type: rewrite
