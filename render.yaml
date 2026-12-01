@@ -1,6 +1,6 @@
 # render.yaml — Blueprint de despliegue en Render (plan gratuito)
 #
-# Rama: feat/ml-vision-audio-pipeline · HEAD 4d53ad3c1af3ece154fb7f7d9e8e4d0eeafcb982
+# Rama: feat/ml-vision-audio-pipeline · HEAD b8bc7b7d753a74700cc166fa88659cb1964b68ce
 # Cuenta Render exclusiva: sigctrural@gmail.com
 # Auto-Deploy: commit en la rama indicada. Commit/push autorizados en esta misión.
 #
@@ -19,8 +19,10 @@
 #     listo para cuando se canonce su parseo. No se modifica el backend aquí.
 #   - DATABASE_URL se inyecta desde la BD sigct-db y dj_database_url la consume
 #     directamente (conn_max_age=600, conn_health_checks=True).
-#   - SECRET_KEY: sync=false; se introduce en el dashboard de Render, nunca
-#     en el repositorio. settings.py falla cerrado si falta con DEBUG=false.
+#   - SECRET_KEY: generateValue=true; Render genera un valor aleatorio de 256
+#     bits en el primer sync y lo persiste, sin escribirlo en el repositorio.
+#     Con sync=false el valor debía introducirse a mano y, si quedaba vacío,
+#     settings.py fallaba cerrado al arrancar (ImproperlyConfigured).
 #   - NO se añade collectstatic ni WhiteNoise: settings.py no define STATIC_ROOT
 #     ni WhiteNoiseMiddleware y requirements.txt no declara whitenoise. Los
 #     assets del frontend los sirve el servicio estático; admin/DRF browsable
@@ -82,8 +84,9 @@ services:
     # 1 worker x 2 threads: huella acotada para los 512 MB del plan free.
     startCommand: cd src/backend && python -m gunicorn sigct_backend.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 2 --timeout 120
     # Render acepta 2xx/3xx como healthy. /api/health/ responde sin tocar BD.
-    # settings.py activa SECURE_SSL_REDIRECT en producción; Gunicorn necesita
-    # confiar en el proxy para X-Forwarded-Proto y no cerrar el bucle TLS.
+    # settings.py activa SECURE_SSL_REDIRECT en producción y confía en
+    # X-Forwarded-Proto (SECURE_PROXY_SSL_HEADER) para no cerrar el bucle TLS;
+    # FORWARDED_ALLOW_IPS hace que Gunicorn honre X-Forwarded-For/IP.
     healthCheckPath: /api/health/
     envVars:
       # Django 4.2 no soporta el Python 3.14 por defecto de Render (2026-11).
@@ -92,8 +95,9 @@ services:
       - key: DJANGO_DEBUG
         value: "false"
       # Fallo cerrado: settings.py lanza ImproperlyConfigured si falta en producción.
+      # generateValue evita depender de un valor manual en el dashboard.
       - key: SECRET_KEY
-        sync: false
+        generateValue: true
       # Coincide con el Host que Render envía en los health checks.
       - key: ALLOWED_HOSTS
         value: sigct-backend.onrender.com

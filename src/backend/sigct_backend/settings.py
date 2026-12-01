@@ -187,6 +187,12 @@ else:
 # 9. ENDURECIMIENTO HTTP EN PRODUCCIÓN (inactivo en DEBUG para no romper local)
 # ==============================================================================
 
+# TLS termina en el proxy (Render, nginx del Docker legacy) y la petición llega
+# al backend por HTTP con X-Forwarded-Proto. Sin esta cabecera Django no marca la
+# petición como segura y SECURE_SSL_REDIRECT responde 301 a la MISMA URL https,
+# produciendo un bucle de redirección en /api/* y en /api/health/.
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
 SECURE_SSL_REDIRECT = not DEBUG
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
