@@ -1,3 +1,5 @@
+import { resolveEndpoint } from '../config/endpoints.js';
+
 /**
  * Cliente HTTP del puente MMC ↔ backend para cálculo sobre series reales.
  *
@@ -11,7 +13,11 @@
  * Toda petición tiene timeout y acepta un AbortSignal externo para que la UI
  * pueda cancelar trabajos obsoletos sin dejar promesas colgadas.
  */
-const API_ROOT = '/api/v3/cmsc';
+
+// Misma convención que AuthContext/useRoboticsApi: base absoluta de backend en
+// prod (VITE_API_URL) y fallback relativo en dev/proxy para conservar /api/v3/cmsc.
+const API_BASE = resolveEndpoint(import.meta.env.VITE_API_URL, '').replace(/\/+$/, '');
+const API_ROOT = `${API_BASE}/api/v3/cmsc`;
 
 export const CMSC_ENDPOINTS = Object.freeze({
   catalog: `${API_ROOT}/acoustic-envelopes/`,
@@ -22,6 +28,29 @@ export const CMSC_ENDPOINTS = Object.freeze({
 export const DEFAULT_REQUEST_TIMEOUT_MS = 8000;
 
 const apiError = (message, code) => Object.assign(new Error(message), { code });
+
+const readJsonBody = async (response) => {
+  const raw = await response.text();
+  if (!raw) return { body: null, raw: '' };
+  try {
+    return { body: JSON.parse(raw), raw };
+  } catch {
+    return { body: null, raw };
+  }
+};
+
+const responseErrorMessage = (body, response, raw) => {
+  if (typeof body?.error === 'string' && body.error) return body.error;
+  if (typeof body?.detail === 'string' && body.detail) return body.detail;
+  if (Array.isArray(body?.detail)) return body.detail.map((d) => d?.msg || d?.message || String(d)).join('; ');
+  if (raw && !raw.trim().startsWith('<')) return `backend respondió ${response.status}: ${raw.slice(0, 160)}`;
+  return `backend respondió ${response.status}`;
+};
+
+const responseErrorCode = (body, response) => {
+  if (typeof body?.code === 'string' && body.code) return body.code;
+  return `HTTP_${response.status}`;
+};
 
 const requestJson = async (url, options = {}, { timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS, signal } = {}) => {
   const controller = new AbortController();
@@ -42,17 +71,15 @@ const requestJson = async (url, options = {}, { timeoutMs = DEFAULT_REQUEST_TIME
       signal: controller.signal
     });
 
-    let body;
-    try {
-      body = await response.json();
-    } catch (err) {
-      throw apiError(`respuesta no JSON del backend (${response.status})`, 'BAD_RESPONSE');
-    }
+    const { body, raw } = await readJsonBody(response);
     if (!response.ok || body?.ok === false) {
       throw apiError(
-        body?.error || `backend respondió ${response.status}`,
-        body?.code || `HTTP_${response.status}`
+        responseErrorMessage(body, response, raw),
+        responseErrorCode(body, response)
       );
+    }
+    if (!body || typeof body !== 'object') {
+      throw apiError(`respuesta no JSON del backend (${response.status})`, 'BAD_RESPONSE');
     }
     return body;
   } catch (err) {
