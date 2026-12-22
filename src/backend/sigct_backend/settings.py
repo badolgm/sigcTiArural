@@ -43,6 +43,9 @@ ALLOWED_HOSTS = [
     for host in os.environ.get('ALLOWED_HOSTS', _default_allowed_hosts).split(',')
     if host.strip()
 ]
+_render_external_hostname = os.environ.get('RENDER_EXTERNAL_HOSTNAME', '').strip()
+if _render_external_hostname and _render_external_hostname not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_render_external_hostname)
 
 # ==============================================================================
 # 2. APLICACIONES INSTALADAS
@@ -182,6 +185,12 @@ elif DEBUG:
     CORS_ALLOW_ALL_ORIGINS = True
 else:
     CORS_ALLOWED_ORIGINS = []
+
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip().rstrip('/')
+    for origin in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',')
+    if origin.strip().rstrip('/')
+]
 
 # ==============================================================================
 # 9. ENDURECIMIENTO HTTP EN PRODUCCIÓN (inactivo en DEBUG para no romper local)

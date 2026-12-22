@@ -104,11 +104,11 @@ services:
         generateValue: true
       # Coincide con el Host que Render envía en los health checks.
       - key: ALLOWED_HOSTS
-        value: sigct-backend.onrender.com
+        value: sigct-backend.onrender.com,sigct-backend-s372.onrender.com,localhost,127.0.0.1
       - key: CORS_ALLOWED_ORIGINS
-        value: https://sigct-frontend.onrender.com
+        value: https://sigct-frontend-iu22.onrender.com
       - key: CSRF_TRUSTED_ORIGINS
-        value: https://sigct-frontend.onrender.com
+        value: https://sigct-frontend-iu22.onrender.com
       - key: FORWARDED_ALLOW_IPS
         value: "*"
       - key: DATABASE_URL
